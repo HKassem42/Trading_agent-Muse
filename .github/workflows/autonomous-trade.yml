@@ -1,0 +1,107 @@
+name: autonomous-trade
+
+# Autonomous paper-trading engine: runs the five book steps hourly and
+# republishes all dashboard feeds to the state branch.
+#
+# THIS STAGE: shadow mode only. The schedule path hard-codes shadow, and
+# a production dispatch is refused twice — here, and again inside
+# run_engine.py. Production is enabled by the main agent at cutover.
+#
+# Single-writer discipline: this workflow and autonomous-retrain share
+# the concurrency group "autonomous-state-writer", so state-branch
+# writers queue and never overlap.
+
+on:
+  schedule:
+    - cron: '7 * * * *' # hourly, ~7 min past the hour UTC
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Run mode (production is refused in this stage)'
+        type: choice
+        options:
+          - shadow
+          - production
+        default: shadow
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autonomous-state-writer
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Resolve mode and state branch
+        id: cfg
+        run: |
+          MODE="${{ inputs.mode }}"
+          if [ -z "$MODE" ]; then MODE="shadow"; fi
+          if [ "$MODE" != "shadow" ]; then
+            echo "::error::mode '$MODE' is disabled in this stage — shadow only."
+            exit 1
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "branch=autonomous-shadow" >> "$GITHUB_OUTPUT"
+
+      - name: Check out code (main)
+        uses: actions/checkout@v4
+        with:
+          path: work
+          persist-credentials: false
+
+      - name: Check out state branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.cfg.outputs.branch }}
+          path: state
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: work/scripts/autonomous/requirements-actions.txt
+
+      - name: Install dependencies (production-pinned)
+        run: python -m pip install -r work/scripts/autonomous/requirements-actions.txt
+
+      - name: Sync state into the work tree
+        run: bash work/scripts/autonomous/state_sync.sh in "$GITHUB_WORKSPACE/work" "$GITHUB_WORKSPACE/state"
+
+      - name: Run the engine (5 book steps + all feeds)
+        id: engine
+        run: |
+          cd work
+          python scripts/autonomous/run_engine.py \
+            --mode "${{ steps.cfg.outputs.mode }}" \
+            --feeds-dir "$GITHUB_WORKSPACE/state/feeds"
+
+      - name: Sync state out and commit the state branch
+        if: steps.engine.outcome == 'success' || steps.engine.outcome == 'failure'
+        run: |
+          bash work/scripts/autonomous/state_sync.sh out "$GITHUB_WORKSPACE/work" "$GITHUB_WORKSPACE/state"
+          cd state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "state unchanged — nothing to commit"
+            exit 0
+          fi
+          git commit -m "autonomous trade run ${{ github.run_id }} ($(date -u +%FT%TZ))"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "${{ steps.cfg.outputs.branch }}" \
+               && git push origin "HEAD:${{ steps.cfg.outputs.branch }}"; then
+              echo "state pushed on attempt $i"
+              exit 0
+            fi
+            echo "push attempt $i failed — retrying"
+            sleep 5
+          done
+          echo "::error::state push failed after 5 attempts"
+          exit 1

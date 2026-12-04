@@ -85,6 +85,10 @@ def test_master_identities_derive_from_manifests():
     assert "Champion #11" in b2["identity"]["eyes_label"]
     assert b2["identity"]["feature_set"] == desk2["eyes"]["feature_set"] == "ha10"
     assert b2["identity"]["indicators_n"] == desk2["eyes"]["n_features"] == 10
+    # Book #2 gained Book #3's gate on Kass's 2026-11-21 order:
+    # run 82's model at 0.51 (Book #3 keeps its own 0.55 below).
+    assert b2["identity"]["gate_run"] == desk2["gate"]["run"] == 82
+    assert b2["identity"]["gate_threshold"] == desk2["gate"]["threshold"] == 0.51
     desk3 = compact._gated_desk_block()
     assert b3["kind"] == "gated"
     assert b3["identity"]["gate_run"] == desk3["gate"]["run"] == 82
@@ -99,15 +103,24 @@ def test_master_identities_derive_from_manifests():
     assert b4["identity"]["gate_run"] is None
     desk5 = compact._champ_desk_block()
     assert b5["kind"] == "champ"
-    assert b5["identity"]["brain_run"] == desk5["driver"]["run"] == 112
-    assert b5["identity"]["eyes_run"] == desk5["eyes"]["run"] == 126
-    assert "Champion #13" in b5["identity"]["eyes_label"]
+    # RE-PINNED 2026-11-23 (run 153 crowning): Muse crowned the
+    # 2026-11-23 retrain's PPO winner run 153 as lab PPO champion
+    # and re-pinned Book #5's follows-the-crown seat (Era 3), so
+    # the Book #5 driver IS run 153; eyes are run 152 (Champion #14).
+    assert b5["identity"]["brain_run"] == desk5["driver"]["run"] == 153
+    assert b5["identity"]["eyes_run"] == desk5["eyes"]["run"] == 152
+    assert "Champion #14" in b5["identity"]["eyes_label"]
     assert b5["identity"]["feature_set"] == desk5["eyes"]["feature_set"] == "ha10"
     assert b5["identity"]["indicators_n"] == desk5["eyes"]["n_features"] == 10
     assert b5["identity"]["gate_run"] is None
     assert b5["label"] == desk5["book_name"]
-    assert "vetoes" not in b1 and "vetoes" not in b2 and "vetoes" not in b4
+    assert "vetoes" not in b1 and "vetoes" not in b4
     assert "vetoes" not in b5
+    # Both gated books carry their veto rows (Book #3 since
+    # 2026-10-30; Book #2 since the gate joined its seat
+    # 2026-11-21 -- its list is empty until its first judged
+    # entry attempt).
+    assert "vetoes" in b2 and "vetoes" in b3
 
 
 def _expand_rows(rows, cols):
@@ -927,3 +940,66 @@ def test_master_plateau_all_caps_bounded(tmp_path, monkeypatch):
     print(f"master plateau (all caps, no vision) bytes={len(payload)}")
     assert len(payload) < 31_000, (
         f"master plateau over the sentinel: {len(payload)}")
+
+
+def test_master_weekhour_matches_closed_trades():
+    """Weekday x hour P&L heatmap (2026-11-24): the master feed's
+    weekhour section must be a pure aggregation of the stored closed
+    round trips -- recomputed here independently from the five paper
+    DBs via snapshot.closed_trades, close timestamps converted to
+    America/Detroit (Mon=0 .. Sun=6, hour 0..23). No invented series:
+    cell P&L sums to the fleet closed P&L, cell trade counts sum to
+    the fleet closed-trade count, and every cell's wins <= its n."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    det = ZoneInfo("America/Detroit")
+    m = _master()
+    wh = m["weekhour"]
+    dbs = [compact.DATA / "paper.db", compact.SHADOW_DB,
+           compact.GATED_DB, compact.HA_DB, compact.CHAMP_DB]
+    expect: dict[tuple[int, int], list] = {}
+    exp_n = 0
+    exp_pnl = 0.0
+    for path in dbs:
+        con = sqlite3.connect(path)
+        try:
+            for c in snapshot.closed_trades(con):
+                dt = datetime.fromisoformat(c["close_ts"]).replace(
+                    tzinfo=timezone.utc).astimezone(det)
+                key = (dt.weekday(), dt.hour)
+                cell = expect.setdefault(key, [0.0, 0, 0])
+                cell[0] += c["pnl"]
+                cell[1] += 1
+                cell[2] += 1 if c["pnl"] > 0 else 0
+                exp_n += 1
+                exp_pnl += c["pnl"]
+        finally:
+            con.close()
+    assert wh["n"] == exp_n
+    assert wh["pnl"] == round(exp_pnl)
+    assert sum(c[3] for c in wh["cells"]) == exp_n == wh["n"]
+    got = {(c[0], c[1]): c for c in wh["cells"]}
+    assert set(got) == set(expect)
+    for key, cell in expect.items():
+        g = got[key]
+        assert g[2] == round(cell[0]), (key, g, cell)
+        assert g[3] == cell[1]
+        assert g[4] == cell[2]
+        assert 0 <= g[0] <= 6 and 0 <= g[1] <= 23
+        assert isinstance(g[2], int) and g[3] >= 1 and 0 <= g[4] <= g[3]
+    # Sparse by construction: only non-empty cells ship, at most 7*24.
+    assert len(wh["cells"]) <= 168
+    assert wh["cells"] == sorted(wh["cells"])
+
+
+def test_master_weekhour_bounded():
+    """The weekhour section is bounded by construction: at most 168
+    sparse cells, each a 5-int row. Worst case ~168 x 22B; the live
+    section must stay far under that, and the no-vision payload must
+    stay under the 31,000B sentinel (the diet-round-7 budget -- do
+    NOT raise it if this trips; diet at the builder)."""
+    m = _master()
+    wh_bytes = len(json.dumps(m["weekhour"], separators=(",", ":")))
+    assert wh_bytes <= 168 * 22 + 64, f"weekhour bytes={wh_bytes}"
+    payload = json.dumps(m, separators=(",", ":"))
+    assert len(payload) < 31_000, f"master no-vision bytes={len(payload)}"

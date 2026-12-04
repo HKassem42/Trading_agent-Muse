@@ -133,7 +133,7 @@ feed carries the count as snapshot.models_omitted; the COMPLETE
 record of every run stays in training.db, the Champions &
 Challengers workbook, and the Model Atlas. _models_index itself
 still covers ALL runs (the champs roster derives names from it).
-Row = [i, d, n, f, p, s, pl, v]:
+Row = [i, d, n, f, p, s, pl, v, x]:
   i=run id, d=date "MM-DD", n=display name (derived in compact.py from
   the run's own record: metrics.family for lab runs -- "HA-Seq v1",
   "GBM Focus <arm> -- <label>", "GBM Lag <arm> -- <label>",
@@ -155,13 +155,23 @@ Row = [i, d, n, f, p, s, pl, v]:
   28=muse_pick8, 29=muse_pick9,
   30=muse_pick10,
   31=muse_pick11,
-  32=muse_pick12, 33=muse_pick13),
+  32=muse_pick12, 33=muse_pick13, 34=muse_pick14),
   p=promoted (0/1), s=headline
   (PPO-family: duel aggregate score; stacker: holdout accuracy),
   pl=duel holdout P&L in whole dollars (null for the stacker; exact
   cents live in the detail rows / gate feed / training.db),
   v=recorded lab verdict
-  ("PASS" / "FAIL" / "FAIL (vacuous)"; null for nightly runs).
+  ("PASS" / "FAIL" / "FAIL (vacuous)"; null for nightly runs),
+  x=action mix (Action Mix section, Kass 2026-11-23): for PPO runs
+  {"v": "d" directional | "x" exposure, "c": [hold, buy, sell,
+  short] decision counts, "n": decisions in the last grading
+  window} when the counts recover exactly from the recorded
+  3-decimal shares (see _recover_mix_counts), {"v": ..., "f":
+  2-decimal shares, "c": null, "n": null} when they don't; null
+  for stackers (they vote, they don't act) and PPO runs with no
+  recorded challenger mix. Counts are the last grading window's
+  decisions only -- the same window the detail runs' mix/cmix
+  describe -- never a whole-history aggregate.
 
 Training recipe panel (snapshot.recipe, added 2026-10-25 -- Kass:
 "upgrade it even more so I can tweek anything we train or try"): the
@@ -389,7 +399,8 @@ def build_compact_trading() -> dict:
     return {
         "as_of": s["as_of"],
         "status": s["status"],
-        "btc_price": round(s["btc_price"], 2),
+        "btc_price": (round(s["btc_price"], 2)
+                      if s["btc_price"] is not None else None),
         "equity": s["equity"],
         "cash": s["cash"],
         "btc": s["btc"],
@@ -560,9 +571,11 @@ def _friction_and_risk(con) -> dict:
         # buy, or receiving below it on a sell/short, is positive.
         usd.append(d * qty if side == "BUY" else -d * qty)
     n = len(bps)
+    # No fill carries a recorded decision price yet: drift is
+    # undefined, not 0.0 -- 0.0 would claim perfect execution.
     friction = {"fees_all": fees_all, "fees_30d": fees_30d,
-                "drift_bps": round(sum(bps) / n, 2) if n else 0.0,
-                "drift_usd": round(sum(usd) / n, 2) if n else 0.0,
+                "drift_bps": round(sum(bps) / n, 2) if n else None,
+                "drift_usd": round(sum(usd) / n, 2) if n else None,
                 "n": n, "excl": excl}
     risk = None
     eq = con.execute(
@@ -574,7 +587,7 @@ def _friction_and_risk(con) -> dict:
         risk = {"peak": round(peak, 2), "floor_gap": gap,
                 "floor_gap_pct": round(100.0 * gap / 95000.0, 2),
                 "exp": round(100.0 * abs(btc) * price / equity, 2)
-                if equity else 0.0,
+                if equity else None,
                 "cap": 75}
     return {"friction": friction, "risk": risk}
 
@@ -1028,6 +1041,112 @@ def _mix(m: dict) -> dict:
     return {k: _n(round(v, 2)) for k, v in m.items()}
 
 
+# Action-mix vocabularies, in canonical order: the directional brain's
+# four actions, and the exposure manager's (Muse's Pick #3, run 75).
+_MIX_DIRECTIONAL = ("hold", "buy", "sell", "short")
+_MIX_EXPOSURE = ("stand_aside", "half", "full", "hold")
+
+
+def _mix_vocab(raw: dict) -> list[str] | None:
+    """The canonical key order for a recorded mix, or None for an
+    unknown vocabulary (never guessed from a partial key set)."""
+    keys = set(raw)
+    if keys <= set(_MIX_EXPOSURE) and keys - {"hold"}:
+        return list(_MIX_EXPOSURE)
+    if keys <= set(_MIX_DIRECTIONAL):
+        return list(_MIX_DIRECTIONAL)
+    return None
+
+
+def _recover_mix_counts(mix: dict, episodes) -> tuple | None:
+    """Exact decision counts behind a recorded action mix, or None.
+
+    Action Mix — every model (Kass, 2026-11-23): the grading env
+    runs 24-decision episodes (TradingEnv episode_len = 1 day x 24
+    hourly candles), so a standard duel window is 10 episodes x 24
+    = 240 decisions, and a recorded 3-decimal share recovers
+    exactly when every share has one integer preimage at that
+    total and the counts sum to it. The total comes from the run's
+    own recorded episodes (total across the 3-window duel / 3)
+    when present, else the 10-episode default -- and the exact-sum
+    check rejects a wrong total rather than guessing. Mixes stored
+    as exact fractions (never rounded, e.g. run 88's 256/264)
+    recover from their own denominator instead. Returns
+    (vocab, counts, total) or None when the counts cannot be
+    recovered exactly: the caller ships shares only, never
+    interpolated counts."""
+    vocab = _mix_vocab(mix)
+    if vocab is None:
+        return None
+    # Exact-fraction mixes: recover from their own denominator --
+    # but only when it cannot be a 3-decimal rounding (denominator
+    # not dividing 1000), else a per-mille reading would masquerade
+    # as counts (run 153's 0.742/0.004/0.129/0.125 would read as
+    # 742/4/129/125 over 1000).
+    from fractions import Fraction
+    import math
+    fracs = {}
+    exact = True
+    for k in vocab:
+        v = mix.get(k, 0.0)
+        if not isinstance(v, (int, float)):
+            return None
+        f = Fraction(v).limit_denominator(10000)
+        if float(f) != float(v):
+            exact = False
+            break
+        fracs[k] = f
+    if exact:
+        den = 1
+        for f in fracs.values():
+            den = den * f.denominator // math.gcd(den, f.denominator)
+        if den > 1 and 1000 % den != 0:
+            counts = [int(fracs[k] * den) for k in vocab]
+            if sum(counts) == den:
+                return (vocab, counts, den)
+    # Rounded-share recovery at the window total.
+    if isinstance(episodes, int) and episodes > 0 and episodes % 3 == 0:
+        total = (episodes // 3) * 24
+    else:
+        total = 240
+    counts = []
+    for k in vocab:
+        v = mix.get(k, 0.0)
+        if not isinstance(v, (int, float)):
+            return None
+        cands = [c for c in range(total + 1) if round(c / total, 3) == v]
+        if len(cands) != 1:
+            return None
+        counts.append(cands[0])
+    if sum(counts) != total:
+        return None
+    return (vocab, counts, total)
+
+
+def _index_mix(r: dict):
+    """The models-index action-mix element (9th row element) for the
+    Action Mix section: {"v": "d"|"x", "c": counts, "n": total}
+    when the counts recover exactly, {"v": ..., "f": 2-decimal
+    shares} when they don't, None for stackers (they vote, they
+    don't act) and PPO runs with no recorded challenger mix."""
+    if r["kind"] != "ppo":
+        return None
+    raw = (r.get("metrics") or {}).get("challenger", {}).get("action_mix")
+    if not raw:
+        return None
+    vocab = _mix_vocab(raw)
+    if vocab is None:
+        return None
+    got = _recover_mix_counts(
+        raw, (r.get("metrics") or {}).get("challenger", {}).get("episodes"))
+    tag = "x" if vocab == list(_MIX_EXPOSURE) else "d"
+    if got is None:
+        return {"v": tag, "f": [_mix(raw).get(k, 0) for k in vocab],
+                "c": None, "n": None}
+    _, counts, total = got
+    return {"v": tag, "c": counts, "n": total}
+
+
 def _verdict_reason_raw(r: dict, m: dict) -> str | None:
     """The run's verdict reason UNBOUNDED, exactly as recorded
     (explicit `reason` / `promotion_reason`, else reconstructed from
@@ -1041,7 +1160,11 @@ def _verdict_reason_raw(r: dict, m: dict) -> str | None:
             reason = str(h["policy"])
     if not reason:
         if r["kind"] == "ppo" and not m.get("champion"):
-            reason = ("challenger scored below the do-nothing baseline (0)"
+            # No champion side was recorded: all the record says is
+            # the challenger did not win -- never claim a score
+            # ("below the do-nothing baseline (0)") the record
+            # does not carry.
+            reason = ("challenger did not win the duel"
                       if not r["promoted"] else "first recorded duel")
         elif r["promoted"]:
             reason = "challenger won the duel"
@@ -1210,7 +1333,8 @@ _FAMILY_CODES = {"ppo": 0, "stacker": 1, "ha_seq": 2, "gbm_focus": 3,
                  "muse_pick10": 30,
                  "muse_pick11": 31,
                  "muse_pick12": 32,
-                 "muse_pick13": 33}
+                 "muse_pick13": 33,
+                 "muse_pick14": 34}
 _GBM_ARM_LABELS = {"A": "Plain", "B": "Class-Weighted", "C": "SMOTE",
                    "D": "All-60 Features"}
 _GBM_LAG_ARM_LABELS = {"E": "Lag Class-Weighted", "F": "Lag SMOTE",
@@ -1345,7 +1469,7 @@ def _display_name(r: dict, version: str | None) -> str:
                "muse_pick7", "muse_pick8",
                "muse_pick9", "muse_pick10",
                "muse_pick11", "muse_pick12",
-               "muse_pick13"):
+               "muse_pick13", "muse_pick14"):
         # Kass's 2026-11-04 order ("Name the 3 models you did,
         # Muse's Pick #4 #5 #6"): three stacker challengers, each
         # labeled by its study label (e.g. "Stacker — Three
@@ -1407,10 +1531,13 @@ def _display_name(r: dict, version: str | None) -> str:
 
 def _model_entry(r: dict, name: str) -> list:
     """One row of the all-runs index: [id, MM-DD, display name, family
-    code, promoted, headline, P&L, recorded lab verdict]. Headline is the
-    duel aggregate score for PPO-family runs and holdout accuracy for
-    the stacker; P&L and verdict are null where the family does not
-    record them."""
+    code, promoted, headline, P&L, recorded lab verdict, action mix].
+    Headline is the duel aggregate score for PPO-family runs and holdout
+    accuracy for the stacker; P&L and verdict are null where the family
+    does not record them. Element 9 is the Action Mix section's data
+    (Kass, 2026-11-23): see _index_mix -- counts + window total when
+    exactly recovered, shares when not, null for stackers and runs
+    with no recorded mix."""
     m = r.get("metrics") or {}
     fam = m.get("family") or r["kind"]
     c = m.get("challenger") or {}
@@ -1428,7 +1555,7 @@ def _model_entry(r: dict, name: str) -> list:
                                           "muse_pick7", "muse_pick8",
                                           "muse_pick9", "muse_pick10",
                                           "muse_pick11", "muse_pick12",
-                                          "muse_pick13")
+                                          "muse_pick13", "muse_pick14")
                      else fam)
     if headline_kind == "stacker":
         acc = m.get("challenger_acc")
@@ -1493,10 +1620,10 @@ def _model_entry(r: dict, name: str) -> list:
     elif fam in ("muse_pick4", "muse_pick5", "muse_pick6",
                  "muse_pick7", "muse_pick8", "muse_pick9",
                  "muse_pick10", "muse_pick11", "muse_pick12",
-                 "muse_pick13"):
+                 "muse_pick13", "muse_pick14"):
         verdict = (m.get(fam) or {}).get("verdict")
     return [r["id"], r["ts"][5:10], name, _FAMILY_CODES[fam],
-            int(r["promoted"]), headline, pnl, verdict]
+            int(r["promoted"]), headline, pnl, verdict, _index_mix(r)]
 
 
 def _all_runs_desc() -> list[dict]:
@@ -1802,7 +1929,7 @@ def build_champions(runs_desc: list[dict] | None = None) -> dict | None:
         acc, wf, prec = _stk_grades(seat_stk_run)
         stk_rows.append([len(stk_rows) + 1, seat_stk_run,
                          names.get(seat_stk_run),
-                         seat_stk.get("feature_set") or "prod21",
+                         seat_stk.get("feature_set"),
                          acc, wf, prec, 2])
 
     def _former_feat(m: dict) -> str:
@@ -1830,7 +1957,9 @@ def build_champions(runs_desc: list[dict] | None = None) -> dict | None:
                     return "scored102"
                 if n == 98:
                     return "pick2_98"
-        return "prod21"
+        # No evidence in the record: unknown, not "prod21" -- the
+        # old fallback mislabeled HA champions as prod21 (2026-11-06).
+        return None
 
     former = [r for r in runs_desc
               if r["kind"] == "stacker"
@@ -1846,7 +1975,7 @@ def build_champions(runs_desc: list[dict] | None = None) -> dict | None:
     acc, wf, prec = _stk_grades(lab_stk_run)
     stk_rows.append([len(stk_rows) + 1, lab_stk_run,
                      names.get(lab_stk_run),
-                     champ_meta.get("feature_set") or "prod21",
+                     champ_meta.get("feature_set"),
                      acc, wf, prec,
                      3 if seat_stk_run == lab_stk_run else 1])
     ppo_rows: list[list] = []
@@ -1865,7 +1994,7 @@ def build_champions(runs_desc: list[dict] | None = None) -> dict | None:
     return {
         "seat": {"ppo_i": seat_ppo.get("run_id"),
                  "stk_i": seat_stk_run,
-                 "stk_feat": seat_stk.get("feature_set") or "prod21"},
+                 "stk_feat": seat_stk.get("feature_set")},
         "stk": stk_rows,
         "ppo": ppo_rows,
     }
@@ -2139,12 +2268,14 @@ def build_compact_training() -> dict:
 # IS the point, so it is never sliced to a tail. Instead it ships
 # in fixed-size pages through the dashboard's push_models_page
 # action ({page, pages, total, omitted, rows}); the desk assembles
-# the full index from the stored pages. 40 rows/page at ~55B/row
-# is ~2.3KB per push -- comfortably under the action-arg ceiling
+# the full index from the stored pages. 40 rows/page at ~78B/row
+# is ~3.1KB per push -- comfortably under the action-arg ceiling
 # class this dashboard has always accepted (its largest verified
 # snapshot acceptance is 7,925B) -- and the page COUNT is the only
 # thing that grows with the registry (300 runs = 8 pages), so no
-# single push ever grows again.
+# single push ever grows again. (Row size rose from ~55B when the
+# 9th element -- the action mix, Kass 2026-11-23 -- joined the row;
+# the <4000B page test below is the guard.)
 MODELS_PAGE_SIZE = 40
 
 
@@ -2841,32 +2972,210 @@ def _shadow_desk_block(man: dict | None = None) -> dict:
     """The shadow desk's identity, from the seat manifest itself:
     which book, which driver, which eyes, when it started. The
     dashboard renders its banner and panel captions from this
-    block, so a label can never drift from the seat record."""
+    block, so a label can never drift from the seat record.
+    A manifest that does not name a part leaves it null -- the old
+    defaults (driver run 44, eyes run 64, Champion #2, 94 scored)
+    named a pairing the seat no longer holds (eyes are run 119 /
+    Champion #11 since 2026-11-09) and would have kept naming it
+    after any future swap."""
     man = _shadow_manifest() if man is None else man
     drv = man.get("driver") or {}
     eyes = man.get("eyes") or {}
-    d_brain = drv.get("brain", "PPO")
-    d_run = drv.get("run_id", 44)
-    e_brain = eyes.get("brain", "Stacker")
-    e_run = eyes.get("run_id", 64)
-    e_champ = eyes.get("champion", "Champion #2")
-    e_n = eyes.get("n_features", 94)
-    e_set = eyes.get("feature_set", "scored102")
-    e_units = "HA candle values" if e_set == "ha10" else "scored indicators"
-    return {
+    d_brain = drv.get("brain")
+    d_run = drv.get("run_id")
+    e_brain = eyes.get("brain")
+    e_run = eyes.get("run_id")
+    e_champ = eyes.get("champion")
+    e_n = eyes.get("n_features")
+    e_set = eyes.get("feature_set")
+    e_units = ("HA candle values" if e_set == "ha10"
+               else "scored indicators" if e_set is not None else None)
+    block = {
         "book": "Book #2",
-        "book_name": f"Book #2 — {e_champ} Shadow",
-        "desk": man.get("desk") or f"TradingAgent Live — {e_champ} (Shadow)",
+        "book_name": (f"Book #2 — {e_champ} Shadow"
+                      if e_champ is not None else None),
+        "desk": man.get("desk") or (
+            f"TradingAgent Live — {e_champ} (Shadow)"
+            if e_champ is not None else None),
         "driver": {"brain": d_brain, "run": d_run,
-                   "label": f"Driver: {d_brain} · Run {d_run}"},
+                   "label": (f"Driver: {d_brain} · Run {d_run}"
+                             if d_brain is not None and d_run is not None
+                             else None)},
         "eyes": {"brain": e_brain, "run": e_run, "champion": e_champ,
                  "feature_set": e_set,
                  "n_features": e_n,
-                 "label": f"Eyes: {e_brain} {e_champ} · Run {e_run} · "
-                          f"{e_n} {e_units}"},
+                 "label": (f"Eyes: {e_brain} {e_champ} · Run {e_run} · "
+                           f"{e_n} {e_units}"
+                           if e_brain is not None and e_champ is not None
+                           and e_run is not None and e_n is not None
+                           and e_units is not None else None)},
         "started": man.get("started"),
         "starting_balance": man.get("starting_balance", 100000),
         "paper": 1,
+    }
+    gate = man.get("gate") or {}
+    if gate:
+        # The gate joined this seat on Kass's 2026-11-21 order
+        # (run 82's frozen model, threshold from the manifest --
+        # 0.51 here vs Book #3's 0.55). Label derives from the
+        # seat record like every other identity on this desk.
+        g_run = gate.get("run_id")
+        g_thr = gate.get("threshold")
+        block["gate"] = {
+            "brain": gate.get("brain"),
+            "run": g_run, "threshold": g_thr,
+            "label": (f"Gate: Meta-Label · Run {g_run} · "
+                      f"veto entries below {g_thr}"
+                      if g_run is not None and g_thr is not None
+                      else None)}
+    return block
+
+
+def _shadow_race_label(desk: dict) -> str | None:
+    """Book #2's race label, with the gate named when the seat
+    carries one -- the same "Meta-Label Run {run} gate @
+    {threshold}" suffix Book #3's race label carries (Kass's
+    2026-11-21 order: the 0.51 gate must be named anywhere the
+    book is described). Derives from the desk block, never
+    hard-coded; a seat with no gate keeps the plain label. None
+    when the desk block does not name the pairing (a label must
+    never print a default run number)."""
+    drv = desk.get("driver") or {}
+    eyes = desk.get("eyes") or {}
+    if (desk.get("book_name") is None or drv.get("run") is None
+            or eyes.get("champion") is None or eyes.get("run") is None):
+        return None
+    label = (f"{desk['book_name']} (PPO Run {drv['run']} "
+             f"driver · {eyes['champion']} Run "
+             f"{eyes['run']} eyes)")
+    gate = desk.get("gate") or {}
+    if gate:
+        if gate.get("run") is None or gate.get("threshold") is None:
+            return None
+        label = (label[:-1] + f" · Meta-Label Run {gate['run']} "
+                 f"gate @ {gate['threshold']})")
+    return label
+
+
+def _race_label_plain(desk: dict) -> str | None:
+    """"<book_name> (PPO Run <driver> driver · <champion> Run <eyes>
+    eyes)" from a desk block, or None when any part is unknown."""
+    drv = desk.get("driver") or {}
+    eyes = desk.get("eyes") or {}
+    if (desk.get("book_name") is None or drv.get("run") is None
+            or eyes.get("champion") is None or eyes.get("run") is None):
+        return None
+    return (f"{desk['book_name']} (PPO Run {drv['run']} "
+            f"driver · {eyes['champion']} Run "
+            f"{eyes['run']} eyes)")
+
+
+def _gated_race_label(desk: dict) -> str | None:
+    """Book #3's race label ("Book #3 — Run <gate> Gated Shadow
+    (PPO Run <driver> driver · <champion> Run <eyes> eyes ·
+    Meta-Label Run <gate> gate @ <threshold>)"), or None when any
+    part is unknown -- the "Run 82" in the prefix is the gate run,
+    not a desk constant."""
+    drv = desk.get("driver") or {}
+    eyes = desk.get("eyes") or {}
+    gate = desk.get("gate") or {}
+    if (drv.get("run") is None or eyes.get("champion") is None
+            or eyes.get("run") is None or gate.get("run") is None
+            or gate.get("threshold") is None):
+        return None
+    return (f"Book #3 — Run {gate['run']} Gated Shadow (PPO Run "
+            f"{drv['run']} driver · {eyes['champion']} Run "
+            f"{eyes['run']} eyes · Meta-Label "
+            f"Run {gate['run']} gate @ {gate['threshold']})")
+
+
+def _b1_race_label() -> str | None:
+    """Book #1's race label from the driver's-seat manifest
+    (data/live_seat.json). The old text hard-coded PPO run 44 /
+    stacker run 40 / prod21, which goes stale the moment Kass
+    re-seats the driver -- the manifest is the record (the same
+    source _master_identity_book1 already reads). None when the
+    seat record does not name the pairing."""
+    seat = (_seat_manifest() or {}).get("seat") or {}
+    ppo = seat.get("ppo") or {}
+    stk = seat.get("stacker") or {}
+    d_run = ppo.get("run_id")
+    e_run = stk.get("run_id")
+    e_set = stk.get("feature_set")
+    if d_run is None or e_run is None or e_set is None:
+        return None
+    return (f"{B1_LABEL} (PPO Run {d_run} driver · "
+            f"Stacker Run {e_run} {e_set} eyes)")
+
+
+def _shadow_gate_decision_rows(limit: int | None = None) -> list:
+    """Book #2's recorded gate decisions, newest first, as
+    (ts, side, proba, verdict) -- [] when the book has none yet
+    (or the gate_decisions table does not exist yet)."""
+    import sqlite3
+
+    if not SHADOW_DB.exists():
+        return []
+    try:
+        con = sqlite3.connect(SHADOW_DB)
+        try:
+            q = ("SELECT ts, side, proba, verdict FROM "
+                 "gate_decisions ORDER BY id DESC")
+            if limit:
+                q += f" LIMIT {int(limit)}"
+            return con.execute(q).fetchall()
+        finally:
+            con.close()
+    except Exception:
+        return []
+
+
+def _shadow_gate_summary() -> dict | None:
+    """The gate block on Book #2's snapshot: run/threshold from
+    the seat manifest, decision counts + the latest decision
+    from the engine's own gate_decisions table in
+    paper_shadow.db. None when the seat carries no gate."""
+    desk_gate = _shadow_desk_block().get("gate")
+    if desk_gate is None:
+        return None
+    rows = _shadow_gate_decision_rows()
+    taken = sum(1 for r in rows if r[3] == "TAKEN")
+    vetoed = sum(1 for r in rows if r[3] == "VETOED")
+    last = None
+    if rows:
+        ts, side, proba, verdict = rows[0]
+        last = {"ts": ts, "side": side, "proba": round(proba, 4),
+                "verdict": verdict}
+    return {"run": desk_gate["run"], "threshold": desk_gate["threshold"],
+            "label": desk_gate["label"], "attempts": len(rows),
+            "taken": taken, "vetoed": vetoed, "last": last}
+
+
+def build_shadow_veto() -> dict:
+    """Book #2's Veto Log feed (the gate joined this book
+    2026-11-21): every gate decision on an entry attempt, newest
+    first, capped at 200 rows with shown/total counts -- the
+    same contract as Book #3's veto feed, read from Book #2's
+    own gate_decisions table. Counts always cover the FULL
+    table; the full table stays in the DB."""
+    rows = _shadow_gate_decision_rows(limit=200)
+    total_rows = _shadow_gate_decision_rows()
+    taken = sum(1 for r in total_rows if r[3] == "TAKEN")
+    vetoed = sum(1 for r in total_rows if r[3] == "VETOED")
+    desk = _shadow_desk_block()
+    gate = desk.get("gate")
+    # No gate on the seat: no gate to describe -- null, never the
+    # old {run 82, threshold 0.51} fallback, which would have
+    # claimed a gate the book does not carry.
+    return {
+        "desk": desk,
+        "gate": ({"run": gate["run"],
+                  "threshold": gate["threshold"],
+                  "label": gate["label"]} if gate else None),
+        "total": len(total_rows), "taken": taken, "vetoed": vetoed,
+        "shown": len(rows),
+        "rows": [[ts, side, round(proba, 4), verdict]
+                 for ts, side, proba, verdict in rows],
     }
 
 
@@ -2933,7 +3242,8 @@ def build_shadow_compact_trading() -> dict:
         "as_of": s["as_of"],
         "status": s["status"],
         "desk": _shadow_desk_block(),
-        "btc_price": round(s["btc_price"], 2),
+        "btc_price": (round(s["btc_price"], 2)
+                      if s["btc_price"] is not None else None),
         "equity": s["equity"],
         "cash": s["cash"],
         "btc": s["btc"],
@@ -2958,6 +3268,9 @@ def build_shadow_compact_trading() -> dict:
         "bench_pct": bench["bench_pct"],
         **_drawdown_stats(s),
     }
+    gate_summary = _shadow_gate_summary()
+    if gate_summary is not None:
+        out["gate"] = gate_summary
     drift = _shadow_drift_block()
     if drift is not None:
         out["drift"] = drift
@@ -3188,6 +3501,30 @@ def _race_series(rows, timeline):
     return out
 
 
+def _race_headline(curve, base) -> dict:
+    """A race line's headline: the last recorded equity, its P&L
+    and % vs the line's base -- all null when the curve carries no
+    recorded value yet. An empty book is unknown, not flat at the
+    seed: the old code defaulted eq to the base, rendering $100k /
+    +$0.00 / +0.00% for a book with no equity rows at all."""
+    vals = [v for _t, v in reversed(curve) if v is not None]
+    if not vals:
+        return {"eq": None, "pnl": None, "pct": None}
+    eq = vals[0]
+    pnl = round(eq - base, 2)
+    return {"eq": round(eq, 2), "pnl": pnl,
+            "pct": round(100.0 * pnl / base, 2) if base else None}
+
+
+def _race_delta(a, b):
+    """A difference of two headline numbers, or None when either
+    side is unknown -- the old `(x or 0.0) - (y or 0.0)` rendered
+    a 0.00 delta for a book whose number was never measured."""
+    if a is None or b is None:
+        return None
+    return round(a - b, 2)
+
+
 def _compress_flat_runs(pairs: list) -> list:
     """Drop interior points of constant-value runs from a
     [ts, value] pair curve (2026-11-02 master diet round 2).
@@ -3272,10 +3609,7 @@ def build_shadow_race() -> dict:
              if start is None or t >= start], timeline))
 
     def _headline(curve, base):
-        eq = next((v for _t, v in reversed(curve) if v is not None), base)
-        pnl = round(eq - base, 2)
-        return {"eq": round(eq, 2), "pnl": pnl,
-                "pct": round(100.0 * pnl / base, 2) if base else None}
+        return _race_headline(curve, base)
 
     b2_base = base_capital
     b1_base = next((v for _t, v in b1_curve if v is not None), base_capital)
@@ -3286,16 +3620,14 @@ def build_shadow_race() -> dict:
     return {
         "start": start,
         "desk": desk,
-        "b2": {"label": f"{desk['book_name']} (PPO Run {desk['driver']['run']} driver · "
-                        f"{desk['eyes']['champion']} Run {desk['eyes']['run']} eyes)",
+        "b2": {"label": _shadow_race_label(desk),
                **b2_h, "curve": b2_curve},
-        "b1": {"label": f"{B1_LABEL} (PPO Run 44 driver · "
-                        f"Stacker Run 40 prod21 eyes)",
+        "b1": {"label": _b1_race_label(),
                **b1_h, "curve": b1_curve},
         "bh": {"label": "Buy & Hold BTC ($100k at race start)",
                **bh_h, "curve": bh_curve},
-        "delta": round(b2_h["pnl"] - b1_h["pnl"], 2),
-        "delta_pct": round((b2_h["pct"] or 0.0) - (b1_h["pct"] or 0.0), 2),
+        "delta": _race_delta(b2_h["pnl"], b1_h["pnl"]),
+        "delta_pct": _race_delta(b2_h["pct"], b1_h["pct"]),
         "wfe": wfe,
     }
 
@@ -3355,7 +3687,10 @@ def _wfe_block(man: dict, b2_h: dict) -> dict | None:
         return None
     drv = man.get("driver") or {}
     eyes = man.get("eyes") or {}
-    pair = [drv.get("run_id", 44), eyes.get("run_id", 64)]
+    # The pairing under test, from the seat record -- null when the
+    # manifest does not name it (the old [44, 64] default asserted
+    # the ORIGINAL pairing for any manifest that omitted the keys).
+    pair = [drv.get("run_id"), eyes.get("run_id")]
     exam_pair = [attr.get("driver_run", pair[0]),
                  attr.get("eyes_run", pair[1])]
     pexam = None
@@ -3372,7 +3707,7 @@ def _wfe_block(man: dict, b2_h: dict) -> dict | None:
         except Exception:
             fills = 0
         con.close()
-    days = 0.0
+    days = None
     started = man.get("started")
     if started:
         try:
@@ -3383,7 +3718,8 @@ def _wfe_block(man: dict, b2_h: dict) -> dict | None:
                 0.0, (datetime.now(timezone.utc) - t0).total_seconds()
                 / 86400.0), 1)
         except Exception:
-            days = 0.0
+            # Unparseable start: the live age is unknown, not 0 days.
+            days = None
     live_pct = b2_h.get("pct")
     ratio = None
     if (exam is not None and fills >= 1 and days >= 7
@@ -3430,30 +3766,45 @@ def _gated_desk_block(man: dict | None = None) -> dict:
     drv = man.get("driver") or {}
     eyes = man.get("eyes") or {}
     gate = man.get("gate") or {}
-    d_brain = drv.get("brain", "PPO")
-    d_run = drv.get("run_id", 44)
-    e_brain = eyes.get("brain", "Stacker")
-    e_run = eyes.get("run_id", 73)
-    e_champ = eyes.get("champion", "Champion #4")
-    e_n = eyes.get("n_features", 98)
-    g_run = gate.get("run_id", 82)
-    g_thr = gate.get("threshold", 0.55)
+    d_brain = drv.get("brain")
+    d_run = drv.get("run_id")
+    e_brain = eyes.get("brain")
+    e_run = eyes.get("run_id")
+    e_champ = eyes.get("champion")
+    e_n = eyes.get("n_features")
+    e_set = eyes.get("feature_set")
+    g_run = gate.get("run_id")
+    g_thr = gate.get("threshold")
     return {
         "book": "Book #3",
-        "book_name": "Book #3 — Run 82 Gated Shadow",
-        "desk": man.get("desk")
-        or "TradingAgent Live — Gated (Book #3 · Run 82 Gate)",
+        # The "Run 82" in the name IS the gate run -- derived, never
+        # a constant: with no gate run recorded there is no honest
+        # name to print (the old defaults named driver 44 / eyes
+        # 73 / Champion #4 / gate 82 @ 0.55 for any manifest that
+        # omitted them; the live driver is run 99 since 2026-11-03).
+        "book_name": (f"Book #3 — Run {g_run} Gated Shadow"
+                      if g_run is not None else None),
+        "desk": man.get("desk") or (
+            f"TradingAgent Live — Gated (Book #3 · Run {g_run} Gate)"
+            if g_run is not None else None),
         "driver": {"brain": d_brain, "run": d_run,
-                   "label": f"Driver: {d_brain} · Run {d_run}"},
+                   "label": (f"Driver: {d_brain} · Run {d_run}"
+                             if d_brain is not None and d_run is not None
+                             else None)},
         "eyes": {"brain": e_brain, "run": e_run, "champion": e_champ,
-                 "feature_set": eyes.get("feature_set", "pick2_98"),
+                 "feature_set": e_set,
                  "n_features": e_n,
-                 "label": f"Eyes: {e_brain} {e_champ} · Run {e_run} · "
-                          f"{e_n} scored indicators"},
-        "gate": {"brain": gate.get("brain", "Meta-Label"),
+                 "label": (f"Eyes: {e_brain} {e_champ} · Run {e_run} · "
+                           f"{e_n} scored indicators"
+                           if e_brain is not None and e_champ is not None
+                           and e_run is not None and e_n is not None
+                           else None)},
+        "gate": {"brain": gate.get("brain"),
                  "run": g_run, "threshold": g_thr,
-                 "label": f"Gate: Meta-Label · Run {g_run} · "
-                          f"veto entries below {g_thr}"},
+                 "label": (f"Gate: Meta-Label · Run {g_run} · "
+                           f"veto entries below {g_thr}"
+                           if g_run is not None and g_thr is not None
+                           else None)},
         "started": man.get("started"),
         "starting_balance": man.get("starting_balance", 100000),
         "paper": 1,
@@ -3600,7 +3951,8 @@ def build_gated_compact_trading() -> dict:
         "as_of": s["as_of"],
         "status": s["status"],
         "desk": _gated_desk_block(),
-        "btc_price": round(s["btc_price"], 2),
+        "btc_price": (round(s["btc_price"], 2)
+                      if s["btc_price"] is not None else None),
         "equity": s["equity"],
         "cash": s["cash"],
         "btc": s["btc"],
@@ -3761,10 +4113,7 @@ def build_gated_race() -> dict:
              if start is None or t >= start], timeline))
 
     def _headline(curve, base):
-        eq = next((v for _t, v in reversed(curve) if v is not None), base)
-        pnl = round(eq - base, 2)
-        return {"eq": round(eq, 2), "pnl": pnl,
-                "pct": round(100.0 * pnl / base, 2) if base else None}
+        return _race_headline(curve, base)
 
     b3_h = _headline(b3_curve, base_capital)
     b2_base = next((v for _t, v in b2_curve if v is not None),
@@ -3777,26 +4126,17 @@ def build_gated_race() -> dict:
     return {
         "start": start,
         "desk": desk,
-        "b3": {"label": "Book #3 — Run 82 Gated Shadow (PPO Run "
-                        f"{desk['driver']['run']} driver · "
-                        f"{desk['eyes']['champion']} Run "
-                        f"{desk['eyes']['run']} eyes · Meta-Label "
-                        f"Run {desk['gate']['run']} gate @ "
-                        f"{desk['gate']['threshold']})",
+        "b3": {"label": _gated_race_label(desk),
                **b3_h, "curve": b3_curve},
-        "b2": {"label": f"{sdesk['book_name']} (PPO Run "
-                        f"{sdesk['driver']['run']} driver · "
-                        f"{sdesk['eyes']['champion']} Run "
-                        f"{sdesk['eyes']['run']} eyes)",
+        "b2": {"label": _shadow_race_label(sdesk),
                **b2_h, "curve": b2_curve},
-        "b1": {"label": f"{B1_LABEL} (PPO Run 44 driver · "
-                        f"Stacker Run 40 prod21 eyes)",
+        "b1": {"label": _b1_race_label(),
                **b1_h, "curve": b1_curve},
         "bh": {"label": "Buy & Hold BTC ($100k at race start)",
                **bh_h, "curve": bh_curve},
-        "delta": round(b3_h["pnl"] - b2_h["pnl"], 2),
-        "delta_pct": round((b3_h["pct"] or 0.0) - (b2_h["pct"] or 0.0), 2),
-        "delta_b1": round(b3_h["pnl"] - b1_h["pnl"], 2),
+        "delta": _race_delta(b3_h["pnl"], b2_h["pnl"]),
+        "delta_pct": _race_delta(b3_h["pct"], b2_h["pct"]),
+        "delta_b1": _race_delta(b3_h["pnl"], b1_h["pnl"]),
     }
 
 
@@ -3829,27 +4169,38 @@ def _ha_manifest() -> dict:
 def _ha_desk_block(man: dict | None = None) -> dict:
     """The HA desk's identity, from its seat manifest itself --
     the same doctrine as the shadow/gated desk blocks: labels
-    derive from the seat record, never from a hard-coded string."""
+    derive from the seat record, never from a hard-coded string.
+    A manifest that does not name a part leaves it null -- the old
+    defaults (driver run 44, eyes run 110, Champion #6, 10 HA
+    values) would keep naming Pick #11 after any future swap."""
     man = _ha_manifest() if man is None else man
     drv = man.get("driver") or {}
     eyes = man.get("eyes") or {}
-    d_brain = drv.get("brain", "PPO")
-    d_run = drv.get("run_id", 44)
-    e_brain = eyes.get("brain", "Stacker")
-    e_run = eyes.get("run_id", 110)
-    e_champ = eyes.get("champion", "Champion #6")
-    e_n = eyes.get("n_features", 10)
+    d_brain = drv.get("brain")
+    d_run = drv.get("run_id")
+    e_brain = eyes.get("brain")
+    e_run = eyes.get("run_id")
+    e_champ = eyes.get("champion")
+    e_n = eyes.get("n_features")
     return {
         "book": "Book #4",
-        "book_name": f"Book #4 — {e_champ} HA Desk",
-        "desk": man.get("desk") or f"TradingAgent Live — {e_champ} (HA Desk)",
+        "book_name": (f"Book #4 — {e_champ} HA Desk"
+                      if e_champ is not None else None),
+        "desk": man.get("desk") or (
+            f"TradingAgent Live — {e_champ} (HA Desk)"
+            if e_champ is not None else None),
         "driver": {"brain": d_brain, "run": d_run,
-                   "label": f"Driver: {d_brain} · Run {d_run}"},
+                   "label": (f"Driver: {d_brain} · Run {d_run}"
+                             if d_brain is not None and d_run is not None
+                             else None)},
         "eyes": {"brain": e_brain, "run": e_run, "champion": e_champ,
-                 "feature_set": eyes.get("feature_set", "ha10"),
+                 "feature_set": eyes.get("feature_set"),
                  "n_features": e_n,
-                 "label": f"Eyes: {e_brain} {e_champ} · Run {e_run} · "
-                          f"{e_n} HA candle values"},
+                 "label": (f"Eyes: {e_brain} {e_champ} · Run {e_run} · "
+                           f"{e_n} HA candle values"
+                           if e_brain is not None and e_champ is not None
+                           and e_run is not None and e_n is not None
+                           else None)},
         "started": man.get("started"),
         "starting_balance": man.get("starting_balance", 100000),
         "paper": 1,
@@ -3932,7 +4283,8 @@ def build_ha_compact_trading() -> dict:
         "as_of": s["as_of"],
         "status": s["status"],
         "desk": _ha_desk_block(),
-        "btc_price": round(s["btc_price"], 2),
+        "btc_price": (round(s["btc_price"], 2)
+                      if s["btc_price"] is not None else None),
         "equity": s["equity"],
         "cash": s["cash"],
         "btc": s["btc"],
@@ -4090,10 +4442,7 @@ def build_ha_race() -> dict:
              if start is None or t >= start], timeline))
 
     def _headline(curve, base):
-        eq = next((v for _t, v in reversed(curve) if v is not None), base)
-        pnl = round(eq - base, 2)
-        return {"eq": round(eq, 2), "pnl": pnl,
-                "pct": round(100.0 * pnl / base, 2) if base else None}
+        return _race_headline(curve, base)
 
     def _base(curve):
         return next((v for _t, v in curve if v is not None),
@@ -4107,31 +4456,19 @@ def build_ha_race() -> dict:
     return {
         "start": start,
         "desk": desk,
-        "b4": {"label": f"{desk['book_name']} (PPO Run "
-                        f"{desk['driver']['run']} driver · "
-                        f"{desk['eyes']['champion']} Run "
-                        f"{desk['eyes']['run']} eyes)",
+        "b4": {"label": _race_label_plain(desk),
                **b4_h, "curve": curves["b4"]},
-        "b3": {"label": f"Book #3 — Run 82 Gated Shadow (PPO Run "
-                        f"{g3['driver']['run']} driver · "
-                        f"{g3['eyes']['champion']} Run "
-                        f"{g3['eyes']['run']} eyes · Meta-Label "
-                        f"Run {g3['gate']['run']} gate @ "
-                        f"{g3['gate']['threshold']})",
+        "b3": {"label": _gated_race_label(g3),
                **b3_h, "curve": curves["b3"]},
-        "b2": {"label": f"{sdesk['book_name']} (PPO Run "
-                        f"{sdesk['driver']['run']} driver · "
-                        f"{sdesk['eyes']['champion']} Run "
-                        f"{sdesk['eyes']['run']} eyes)",
+        "b2": {"label": _shadow_race_label(sdesk),
                **b2_h, "curve": curves["b2"]},
-        "b1": {"label": f"{B1_LABEL} (PPO Run 44 driver · "
-                        f"Stacker Run 40 prod21 eyes)",
+        "b1": {"label": _b1_race_label(),
                **b1_h, "curve": curves["b1"]},
         "bh": {"label": "Buy & Hold BTC ($100k at race start)",
                **bh_h, "curve": bh_curve},
-        "delta": round(b4_h["pnl"] - b2_h["pnl"], 2),
-        "delta_pct": round((b4_h["pct"] or 0.0) - (b2_h["pct"] or 0.0), 2),
-        "delta_b1": round(b4_h["pnl"] - b1_h["pnl"], 2),
+        "delta": _race_delta(b4_h["pnl"], b2_h["pnl"]),
+        "delta_pct": _race_delta(b4_h["pct"], b2_h["pct"]),
+        "delta_b1": _race_delta(b4_h["pnl"], b1_h["pnl"]),
     }
 
 
@@ -4153,24 +4490,30 @@ def _champ_desk_block(man: dict | None = None) -> dict:
     man = _champ_manifest() if man is None else man
     drv = man.get("driver") or {}
     eyes = man.get("eyes") or {}
-    d_brain = drv.get("brain", "PPO")
-    d_run = drv.get("run_id", 112)
-    e_brain = eyes.get("brain", "Stacker")
-    e_run = eyes.get("run_id", 126)
-    e_champ = eyes.get("champion", "Champion #13")
-    e_n = eyes.get("n_features", 10)
+    d_brain = drv.get("brain")
+    d_run = drv.get("run_id")
+    e_brain = eyes.get("brain")
+    e_run = eyes.get("run_id")
+    e_champ = eyes.get("champion")
+    e_n = eyes.get("n_features")
+    e_set = eyes.get("feature_set")
     return {
         "book": "Book #5",
         "book_name": "Book #5 — Champions (Follows the Crown)",
         "desk": man.get("desk") or "TradingAgent Live — Champions (Book #5)",
         "driver": {"brain": d_brain, "run": d_run,
-                   "label": f"Driver: {d_brain} · Run {d_run} · "
-                            f"Lab PPO Champion"},
+                   "label": (f"Driver: {d_brain} · Run {d_run} · "
+                             f"Lab PPO Champion"
+                             if d_brain is not None and d_run is not None
+                             else None)},
         "eyes": {"brain": e_brain, "run": e_run, "champion": e_champ,
-                 "feature_set": eyes.get("feature_set", "ha10"),
+                 "feature_set": e_set,
                  "n_features": e_n,
-                 "label": f"Eyes: {e_brain} {e_champ} · Run {e_run} · "
-                          f"{eyes.get('feature_set', 'ha10')} frame"},
+                 "label": (f"Eyes: {e_brain} {e_champ} · Run {e_run} · "
+                           f"{e_set} frame"
+                           if e_brain is not None and e_champ is not None
+                           and e_run is not None and e_set is not None
+                           else None)},
         "started": man.get("started"),
         "starting_balance": man.get("starting_balance", 100000),
         "seat_policy": man.get("seat_policy", "follows_the_crown"),
@@ -4339,7 +4682,8 @@ def build_champ_compact_trading() -> dict:
         "as_of": s["as_of"],
         "status": s["status"],
         "desk": _champ_desk_block(man),
-        "btc_price": round(s["btc_price"], 2),
+        "btc_price": (round(s["btc_price"], 2)
+                      if s["btc_price"] is not None else None),
         "equity": s["equity"],
         "cash": s["cash"],
         "btc": s["btc"],
@@ -4601,10 +4945,7 @@ def build_champ_race() -> dict:
              if start is None or t >= start], timeline))
 
     def _headline(curve, base):
-        eq = next((v for _t, v in reversed(curve) if v is not None), base)
-        pnl = round(eq - base, 2)
-        return {"eq": round(eq, 2), "pnl": pnl,
-                "pct": round(100.0 * pnl / base, 2) if base else None}
+        return _race_headline(curve, base)
 
     def _base(curve):
         return next((v for _t, v in curve if v is not None),
@@ -4619,36 +4960,21 @@ def build_champ_race() -> dict:
     return {
         "start": start,
         "desk": desk,
-        "b5": {"label": f"{desk['book_name']} (PPO Run "
-                        f"{desk['driver']['run']} driver · "
-                        f"{desk['eyes']['champion']} Run "
-                        f"{desk['eyes']['run']} eyes)",
+        "b5": {"label": _race_label_plain(desk),
                **b5_h, "curve": curves["b5"]},
-        "b4": {"label": f"{hadesk['book_name']} (PPO Run "
-                        f"{hadesk['driver']['run']} driver · "
-                        f"{hadesk['eyes']['champion']} Run "
-                        f"{hadesk['eyes']['run']} eyes)",
+        "b4": {"label": _race_label_plain(hadesk),
                **b4_h, "curve": curves["b4"]},
-        "b3": {"label": f"Book #3 — Run 82 Gated Shadow (PPO Run "
-                        f"{g3['driver']['run']} driver · "
-                        f"{g3['eyes']['champion']} Run "
-                        f"{g3['eyes']['run']} eyes · Meta-Label "
-                        f"Run {g3['gate']['run']} gate @ "
-                        f"{g3['gate']['threshold']})",
+        "b3": {"label": _gated_race_label(g3),
                **b3_h, "curve": curves["b3"]},
-        "b2": {"label": f"{sdesk['book_name']} (PPO Run "
-                        f"{sdesk['driver']['run']} driver · "
-                        f"{sdesk['eyes']['champion']} Run "
-                        f"{sdesk['eyes']['run']} eyes)",
+        "b2": {"label": _shadow_race_label(sdesk),
                **b2_h, "curve": curves["b2"]},
-        "b1": {"label": f"{B1_LABEL} (PPO Run 44 driver · "
-                        f"Stacker Run 40 prod21 eyes)",
+        "b1": {"label": _b1_race_label(),
                **b1_h, "curve": curves["b1"]},
         "bh": {"label": "Buy & Hold BTC ($100k at race start)",
                **bh_h, "curve": bh_curve},
-        "delta": round(b5_h["pnl"] - b1_h["pnl"], 2),
-        "delta_pct": round((b5_h["pct"] or 0.0) - (b1_h["pct"] or 0.0), 2),
-        "delta_bh": round(b5_h["pnl"] - bh_h["pnl"], 2),
+        "delta": _race_delta(b5_h["pnl"], b1_h["pnl"]),
+        "delta_pct": _race_delta(b5_h["pct"], b1_h["pct"]),
+        "delta_bh": _race_delta(b5_h["pnl"], bh_h["pnl"]),
     }
 
 
@@ -4772,12 +5098,19 @@ def _master_identity_book1() -> dict:
     seat = (_seat_manifest() or {}).get("seat") or {}
     ppo = seat.get("ppo") or {}
     stk = seat.get("stacker") or {}
-    return {"brain_run": ppo.get("run_id"),
-            "brain_label": f"PPO · Run {ppo.get('run_id')}",
-            "eyes_run": stk.get("run_id"),
-            "eyes_label": f"Stacker · Run {stk.get('run_id')} · "
-                          f"{stk.get('feature_set')}",
-            "feature_set": stk.get("feature_set"),
+    ppo_run = ppo.get("run_id")
+    stk_run = stk.get("run_id")
+    stk_set = stk.get("feature_set")
+    return {"brain_run": ppo_run,
+            # Labels name the recorded run -- never "Run None" when
+            # the seat record does not name it.
+            "brain_label": (f"PPO · Run {ppo_run}"
+                            if ppo_run is not None else None),
+            "eyes_run": stk_run,
+            "eyes_label": (f"Stacker · Run {stk_run} · {stk_set}"
+                           if stk_run is not None and stk_set is not None
+                           else None),
+            "feature_set": stk_set,
             "indicators_n": len(FEATURE_COLUMNS),
             "gate_run": None, "gate_threshold": None}
 
@@ -5049,12 +5382,17 @@ def _master_book(book_id, db_path, state_path, identity, *,
         if start_equity else None,
         "btc_held": s["btc"],
         "side": side,
+        # Equity 0 leaves exposure undefined (division by zero),
+        # never 0.0 -- a book with no equity is not "unexposed".
         "exposure_pct": round(100.0 * abs(s["btc_value"]) / equity, 2)
-        if equity else 0.0,
+        if equity else None,
         "entry_price": entry,
         "mark_price": mark,
+        # Flat genuinely has no unrealized P&L (0.0); a position
+        # whose entry or mark is unknown has an unknown unrealized
+        # P&L -- null, not 0.0.
         "unrealized": round(s["btc"] * (mark - entry), 2)
-        if s["btc"] and entry and mark else 0.0,
+        if s["btc"] and entry and mark else (0.0 if not s["btc"] else None),
         "stop_level": stop,
         "stop_anchor": s["stop_anchor"],
         "stop_distance_pct": stop_dist,
@@ -5161,16 +5499,17 @@ def _master_book(book_id, db_path, state_path, identity, *,
     return book
 
 
-def _master_book3_vetoes(limit: int = 8) -> list:
-    """Book #3's newest gate decisions from the gated engine's
-    own gate_decisions table (the same rows build_gated_veto
-    renders, threshold carried per row as stored)."""
+def _master_gate_vetoes(db_path, limit: int = 8) -> list:
+    """A gated book's newest gate decisions from its engine's
+    own gate_decisions table (threshold carried per row as
+    stored -- Book #3's rows carry 0.55, Book #2's carry 0.51
+    since the gate joined its seat on 2026-11-21)."""
     import sqlite3
 
-    if not GATED_DB.exists():
+    if not db_path.exists():
         return []
     try:
-        con = sqlite3.connect(GATED_DB)
+        con = sqlite3.connect(db_path)
         try:
             rows = con.execute(
                 "SELECT ts, proba, threshold, verdict FROM "
@@ -5182,6 +5521,69 @@ def _master_book3_vetoes(limit: int = 8) -> list:
         return []
     return [{"ts": ts, "proba": round(p, 4), "threshold": thr,
              "verdict": v} for ts, p, thr, v in rows]
+
+
+def _master_book3_vetoes(limit: int = 8) -> list:
+    """Book #3's newest gate decisions (the same rows
+    build_gated_veto renders)."""
+    return _master_gate_vetoes(GATED_DB, limit)
+
+
+def _master_book2_vetoes(limit: int = 8) -> list:
+    """Book #2's newest gate decisions (the same rows
+    build_shadow_veto renders)."""
+    return _master_gate_vetoes(SHADOW_DB, limit)
+
+
+def _master_weekhour(db_paths=None) -> dict:
+    """Fleet realized P&L by Detroit weekday x hour (2026-11-24).
+
+    Pure aggregation of the stored closed round trips
+    (snapshot.closed_trades) across all five paper books: each closed
+    trade lands in the cell of its close timestamp converted to
+    America/Detroit (Mon=0 .. Sun=6, hour 0..23). No invented or
+    interpolated series -- a cell exists only when a real trade
+    closed in it. Sparse by construction: only non-empty cells ship
+    as [dow, hour, pnl_whole_dollars, n, wins]. Bounded: at most
+    7*24 = 168 cells, ~22B each worst case (~3.7KB), so the section
+    can never push the master payload past the diet-round-7 sentinel
+    on its own; pnl is whole dollars (exact cents stay in the books'
+    own ledgers)."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    import sqlite3
+
+    det = ZoneInfo("America/Detroit")
+    paths = db_paths if db_paths is not None else (
+        DATA / "paper.db", SHADOW_DB, GATED_DB, HA_DB, CHAMP_DB)
+    cells: dict[tuple[int, int], list] = {}
+    n = 0
+    pnl_total = 0.0
+    for path in paths:
+        if not Path(path).exists():
+            continue
+        con = sqlite3.connect(path)
+        try:
+            for c in snapshot.closed_trades(con):
+                dt = datetime.fromisoformat(c["close_ts"]).replace(
+                    tzinfo=timezone.utc).astimezone(det)
+                key = (dt.weekday(), dt.hour)
+                cell = cells.get(key)
+                if cell is None:
+                    cell = cells[key] = [0.0, 0, 0]
+                cell[0] += c["pnl"]
+                cell[1] += 1
+                cell[2] += 1 if c["pnl"] > 0 else 0
+                n += 1
+                pnl_total += c["pnl"]
+        finally:
+            con.close()
+    return {
+        "cells": [[d, h, round(v[0]), v[1], v[2]]
+                  for (d, h), v in sorted(cells.items())],
+        "n": n,
+        "pnl": round(pnl_total),
+    }
 
 
 def build_master(include_vision: bool = True) -> dict:
@@ -5226,10 +5628,13 @@ def build_master(include_vision: bool = True) -> dict:
              "eyes_label": desk2["eyes"]["label"],
              "feature_set": desk2["eyes"]["feature_set"],
              "indicators_n": desk2["eyes"]["n_features"],
-             "gate_run": None, "gate_threshold": None},
+             "gate_run": (desk2.get("gate") or {}).get("run"),
+             "gate_threshold": (desk2.get("gate") or {}).get(
+                 "threshold")},
             kind="shadow", label=desk2["book_name"],
             start_equity=float(man2.get("starting_balance", 100000)),
             include_vision=include_vision,
+            vetoes=_master_book2_vetoes(),
             # Book #2's vision follows its seat's frame: scored
             # gauges while a scored champion held the seat, the HA
             # gauges since Champion #11 (ha10) took it 2026-11-09.
@@ -5300,12 +5705,21 @@ def build_master(include_vision: bool = True) -> dict:
             build_shadow_race()["bh"]["curve"], cap=24) or None
     except Exception:
         race_bh = None
+    # Fleet exposure in dollars: a book whose mark price is unknown
+    # while it holds BTC contributes an unknown amount -- the total
+    # is then unknown, not the sum with that book counted as $0.
+    _exp_parts = []
+    _exp_unknown = False
+    for b in books:
+        if b["btc_held"] and b["mark_price"] is None:
+            _exp_unknown = True
+            break
+        _exp_parts.append(abs(b["btc_held"] * (b["mark_price"] or 0.0)))
     combined = {
         "equity": round(sum(b["equity"] for b in books), 2),
         "pnl": round(sum(b["pnl"] for b in books), 2),
-        "exposure_usd": round(
-            sum(abs(b["btc_held"] * (b["mark_price"] or 0.0))
-                for b in books), 2),
+        "exposure_usd": (round(sum(_exp_parts), 2)
+                         if not _exp_unknown else None),
         "books_in_profit": sum(1 for b in books if b["pnl"] > 0),
         "books_in_drawdown": sum(
             1 for b in books
@@ -5318,6 +5732,7 @@ def build_master(include_vision: bool = True) -> dict:
         "books": books,
         "combined": combined,
         "race_bh": race_bh,
+        "weekhour": _master_weekhour(),
     }
 
 
@@ -5340,6 +5755,7 @@ if __name__ == "__main__":
         "shadow_vision0": lambda: build_shadow_vision(0),
         "shadow_vision1": lambda: build_shadow_vision(1),
         "shadow_race": build_shadow_race,
+        "shadow_veto": build_shadow_veto,
         "gated": build_gated_compact_trading,
         "gated_ledger": build_gated_ledger,
         "gated_market0": lambda: build_gated_market(0),
