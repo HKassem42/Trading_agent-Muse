@@ -8,6 +8,7 @@ the state branch:
     feeds/book1/ledger.json     (compact feed "ledger")
     ... one file per feed, grouped per desk ...
     feeds/master/master.json
+    feeds/master/botday.json
     feeds/training/snapshot.json, gate.json, models_manifest.json,
     feeds/training/models_page_<i>.json
     feeds/heartbeat.json
@@ -74,6 +75,7 @@ FEED_SPECS: list[tuple[str, str, str]] = [
     ("champ_race", "book5", "race.json"),
     # Master desk
     ("master", "master", "master.json"),
+    ("master_botday", "master", "botday.json"),
     # Training desk (models pages are generated dynamically, see below)
     ("training", "training", "snapshot.json"),
     ("gate", "training", "gate.json"),

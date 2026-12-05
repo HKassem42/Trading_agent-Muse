@@ -5736,6 +5736,21 @@ def build_master(include_vision: bool = True) -> dict:
     }
 
 
+def build_master_botday() -> dict:
+    """Bot's Day clock feed for the Master desk: per-hour-of-day (Detroit)
+    decision counts across all five books + the Book #3 gate record.
+    Display-only aggregation of stored records — see
+    src/dashboards/botday.py (ported from the old hidden_files/
+    botday_feed.py + push_botday pipeline). Published as
+    feeds/master/botday.json by the autonomous engine; the Master desk
+    fetches it client-side. The clock covers the FULL decision history
+    (from 2026-10-31), never a stale snapshot: the generator re-reads
+    the live logs on every run."""
+    from src.dashboards.botday import build_botday
+
+    return build_botday(ROOT)
+
+
 if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "trading"
     builders = {
@@ -5780,6 +5795,7 @@ if __name__ == "__main__":
         "champ_indicators": build_champ_indicators,
         "champ_race": build_champ_race,
         "master": build_master,
+        "master_botday": build_master_botday,
     }
     if which == "training_models_page":
         # Page index rides argv[2]: `compact.py training_models_page 0`.
