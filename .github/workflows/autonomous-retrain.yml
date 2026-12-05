@@ -17,6 +17,12 @@ on:
   schedule:
     - cron: '0 4 * * *'
     - cron: '0 5 * * *'
+  push:
+    # Git-only dispatch lever (see autonomous-trade.yml). A push here
+    # is a manual dispatch, so the Detroit-midnight guard is bypassed
+    # for it exactly as for workflow_dispatch.
+    branches:
+      - automation-poke-retrain
   workflow_dispatch:
     inputs:
       mode:
@@ -54,9 +60,9 @@ jobs:
       - name: Detroit-midnight guard (scheduled runs only)
         id: guard
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" != "schedule" ]; then
             echo "proceed=true" >> "$GITHUB_OUTPUT"
-            echo "manual dispatch — guard bypassed"
+            echo "manual trigger (${{ github.event_name }}) — guard bypassed"
             exit 0
           fi
           H="$(TZ=America/Detroit date +%H)"

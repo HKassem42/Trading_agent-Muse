@@ -14,6 +14,13 @@ name: autonomous-trade
 on:
   schedule:
     - cron: '7 * * * *' # hourly, ~7 min past the hour UTC
+  push:
+    # Git-only dispatch lever: pushing to this branch fires one shadow
+    # run (the Muse connector's GitHub MCP server exposes no Actions
+    # dispatch tool). The branch is a frozen copy of main; it never
+    # receives state commits (those go to the state branch only).
+    branches:
+      - automation-poke-trade
   workflow_dispatch:
     inputs:
       mode:
