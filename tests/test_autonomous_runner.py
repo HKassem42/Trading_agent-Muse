@@ -1,9 +1,10 @@
 """Tests for the autonomous (GitHub Actions) runner package.
 
 Hermetic: no engine runs, no network. Covers the packaging contract —
-feed coverage vs compact.py's builders, the shadow-only mode guard, the
-promotion-lock refusal, heartbeat assembly, the state whitelist, and
-state_sync.sh round-trip behaviour (incl. train_tmp junk exclusion).
+feed coverage vs compact.py's builders, the mode guard (production
+accepted post-cutover, unknown modes refused), the promotion-lock
+refusal, heartbeat assembly, the state whitelist, and state_sync.sh
+round-trip behaviour (incl. train_tmp junk exclusion).
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 AUTO = ROOT / "scripts" / "autonomous"
@@ -35,7 +38,7 @@ feeds = _load("feeds")
 run_engine = _load("run_engine")
 run_retrain = _load("run_retrain")
 
-# The 42 feeds dispatched through compact.py's `builders` dict (the 43rd
+# The 43 feeds dispatched through compact.py's `builders` dict (the 44th
 # CLI name, training_models_page, is generated dynamically from the
 # manifest and covered separately).
 EXPECTED_COMPACT_FEEDS = {
@@ -48,7 +51,7 @@ EXPECTED_COMPACT_FEEDS = {
     "ha_vision0", "ha_vision1", "ha_race",
     "champ", "champ_ledger", "champ_market0", "champ_market1",
     "champ_vision0", "champ_vision1", "champ_indicators", "champ_race",
-    "master", "training", "gate", "training_models",
+    "master", "master_botday", "training", "gate", "training_models",
 }
 
 
@@ -61,19 +64,24 @@ def test_feed_specs_cover_every_compact_feed_exactly_once():
     assert len(paths) == len(set(paths))
 
 
-def test_engine_refuses_production_mode(tmp_path):
-    rc = run_engine.main(
-        ["--mode", "production", "--feeds-dir", str(tmp_path / "feeds")]
-    )
-    assert rc == 3
+def test_engine_refuses_unknown_mode(tmp_path):
+    # Production is accepted since the cutover; anything that is not
+    # shadow/production is refused before anything runs (argparse
+    # choices, with the in-main guard as defense in depth).
+    with pytest.raises(SystemExit) as excinfo:
+        run_engine.main(
+            ["--mode", "bogus", "--feeds-dir", str(tmp_path / "feeds")]
+        )
+    assert excinfo.value.code == 2
     assert not (tmp_path / "feeds").exists()
 
 
-def test_retrain_refuses_production_mode(tmp_path):
-    rc = run_retrain.main(
-        ["--mode", "production", "--feeds-dir", str(tmp_path / "feeds")]
-    )
-    assert rc == 3
+def test_retrain_refuses_unknown_mode(tmp_path):
+    with pytest.raises(SystemExit) as excinfo:
+        run_retrain.main(
+            ["--mode", "bogus", "--feeds-dir", str(tmp_path / "feeds")]
+        )
+    assert excinfo.value.code == 2
 
 
 def test_retrain_refuses_unlocked_environment(tmp_path, monkeypatch):
@@ -140,11 +148,13 @@ def _read_list(path: Path) -> list[str]:
 
 
 def test_whitelist_paths_exist_in_repo():
-    for rel in _read_list(AUTO / "whitelist.txt"):
-        assert (ROOT / rel).exists(), f"whitelisted path missing: {rel}"
     # The junk pattern must never be whitelisted.
     for rel in _read_list(AUTO / "whitelist.txt"):
         assert "train_tmp" not in rel
+    if not (ROOT / "data" / "paper.db").exists():
+        pytest.skip("code-only checkout: state files not present")
+    for rel in _read_list(AUTO / "whitelist.txt"):
+        assert (ROOT / rel).exists(), f"whitelisted path missing: {rel}"
 
 
 def test_state_sync_roundtrip_and_junk_exclusion(tmp_path):
