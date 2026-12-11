@@ -16,8 +16,9 @@ After the pipeline, the training desk feeds (snapshot, gate, models
 manifest + pages) are regenerated into the state branch's feeds/ and
 feeds/heartbeat.json is refreshed.
 
-Mode discipline (this stage): ONLY "shadow" is accepted; "production"
-exits 3 before anything runs.
+Mode discipline: "shadow" writes the autonomous-shadow branch (verification
+only); "production" writes live-state and is the live writer after the
+2026-12-05 cutover. The mode is resolved by the calling workflow.
 """
 
 from __future__ import annotations
@@ -118,10 +119,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-feeds", action="store_true")
     args = parser.parse_args(argv)
 
-    if args.mode != "shadow":
+    if args.mode not in ("shadow", "production"):
         print(
-            "REFUSED: production mode is disabled in this stage "
-            "(shadow only until the main agent flips it at cutover).",
+            f"REFUSED: unknown mode {args.mode!r} (want shadow or production).",
             file=sys.stderr,
         )
         return 3

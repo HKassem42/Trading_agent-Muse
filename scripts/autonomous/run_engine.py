@@ -15,9 +15,9 @@ into the state branch's feeds/ directory and writes feeds/heartbeat.json.
 State must already be synced into the work tree by state_sync.sh; this
 script never touches git and never writes outside the project tree.
 
-Mode discipline (this stage): ONLY "shadow" is accepted. "production"
-exits 3 before anything runs — production mode is enabled by the main
-agent at cutover, never by accident.
+Mode discipline: "shadow" writes the autonomous-shadow branch (verification
+only); "production" writes live-state and is the live writer after the
+2026-12-05 cutover. The mode is resolved by the calling workflow.
 """
 
 from __future__ import annotations
@@ -108,10 +108,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-feeds", action="store_true")
     args = parser.parse_args(argv)
 
-    if args.mode != "shadow":
+    if args.mode not in ("shadow", "production"):
         print(
-            "REFUSED: production mode is disabled in this stage "
-            "(shadow only until the main agent flips it at cutover).",
+            f"REFUSED: unknown mode {args.mode!r} (want shadow or production).",
             file=sys.stderr,
         )
         return 3

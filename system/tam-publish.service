@@ -1,0 +1,12 @@
+[Unit]
+Description=TradingAgent-Muse local feed publisher (resume-local mode only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/hatch/workspace/trading-agent-muse
+ExecStart=/home/hatch/workspace/trading-agent-muse/.venv/bin/python scripts/autonomous/publish_feeds_local.py --repo /home/hatch/workspace/github-backup/live-state
+
+[Install]
+WantedBy=multi-user.target

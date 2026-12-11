@@ -1,0 +1,13 @@
+[Unit]
+Description=Publish TradingAgent-Muse feeds to live-state every 15 min (resume-local mode only)
+# DISABLED by default. Enabled ONLY in resume-local mode (see
+# docs/resume-local-control.md): while GitHub Actions is the writer,
+# this timer stays off — two writers on live-state is never allowed.
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=tam-publish.service
+
+[Install]
+WantedBy=timers.target

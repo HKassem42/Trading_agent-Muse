@@ -1,0 +1,154 @@
+name: autonomous-deep-train
+
+# Autonomous weekly deep train: the same nightly pipeline with
+# TAM_DEEP=1 (300k PPO steps instead of 60k), promotion lock forced on
+# — challengers are graded and recorded as PENDING, champion and seat
+# files are never touched (run_retrain.py hashes them before/after and
+# fails the run if any change).
+#
+# Schedule: fires at BOTH 07:30 and 08:30 UTC on Sundays; an in-job
+# guard proceeds only when America/Detroit is Sunday 03:30, so exactly
+# one run lands at Detroit 03:30 across DST. Manual dispatch bypasses
+# the guard (for the pre-production shadow deep run). Production mode
+# writes live-state; shadow writes autonomous-shadow.
+#
+# Shares the "autonomous-state-writer" concurrency group with
+# autonomous-trade — state writers queue, never overlap.
+
+on:
+  schedule:
+    - cron: '30 7 * * 0'
+    - cron: '30 8 * * 0'
+  push:
+    # Git-only dispatch lever (see autonomous-trade.yml). A push here
+    # is a manual dispatch, so the Sunday 03:30 Detroit guard is bypassed
+    # for it exactly as for workflow_dispatch.
+    branches:
+      - automation-poke-deep
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Run mode (production writes live-state; shadow writes autonomous-shadow)'
+        type: choice
+        options:
+          - shadow
+          - production
+        default: production
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autonomous-state-writer
+  cancel-in-progress: false
+
+jobs:
+  deep-train:
+    # Only 'poke:' commits trigger runs on push — re-syncing the poke
+    # branch to a new main must not fire an off-schedule deep train.
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'poke:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Resolve mode and state branch
+        id: cfg
+        run: |
+          MODE="${{ inputs.mode }}"
+          if [ -z "$MODE" ]; then
+            # Pushes to automation-poke-deep are the manual shadow-test
+            # trigger; scheduled Sunday runs are production.
+            if [ "${{ github.event_name }}" = "push" ]; then MODE="shadow"; else MODE="production"; fi
+          fi
+          if [ "$MODE" != "shadow" ] && [ "$MODE" != "production" ]; then
+            echo "::error::unknown mode '$MODE' (want shadow or production)."
+            exit 1
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = "production" ]; then
+            echo "branch=live-state" >> "$GITHUB_OUTPUT"
+          else
+            echo "branch=autonomous-shadow" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sunday 03:30 Detroit guard (scheduled runs only)
+        id: guard
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+            echo "manual trigger (${{ github.event_name }}) — guard bypassed"
+            exit 0
+          fi
+          D="$(TZ=America/Detroit date +%u)"
+          H="$(TZ=America/Detroit date +%H)"
+          if [ "$D" = "7" ] && [ "$H" = "03" ]; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "Detroit is day $D hour $H, not Sunday 03 — skipping (the twin cron handles 03:30)."
+          fi
+
+      - name: Check out code (main)
+        if: steps.guard.outputs.proceed == 'true'
+        uses: actions/checkout@v4
+        with:
+          path: work
+          persist-credentials: false
+
+      - name: Check out state branch
+        if: steps.guard.outputs.proceed == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.cfg.outputs.branch }}
+          path: state
+
+      - name: Set up Python
+        if: steps.guard.outputs.proceed == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: work/scripts/autonomous/requirements-actions.txt
+
+      - name: Install dependencies (production-pinned)
+        if: steps.guard.outputs.proceed == 'true'
+        run: python -m pip install -r work/scripts/autonomous/requirements-actions.txt
+
+      - name: Sync state into the work tree
+        if: steps.guard.outputs.proceed == 'true'
+        run: bash work/scripts/autonomous/state_sync.sh in "$GITHUB_WORKSPACE/work" "$GITHUB_WORKSPACE/state"
+
+      - name: Run the deep train (promotion lock forced on, TAM_DEEP=1)
+        id: engine
+        if: steps.guard.outputs.proceed == 'true'
+        env:
+          TAM_DEEP: "1"
+        run: |
+          cd work
+          python scripts/autonomous/run_retrain.py \
+            --mode "${{ steps.cfg.outputs.mode }}" \
+            --feeds-dir "$GITHUB_WORKSPACE/state/feeds"
+
+      - name: Sync state out and commit the state branch
+        if: (steps.engine.outcome == 'success' || steps.engine.outcome == 'failure')
+        run: |
+          bash work/scripts/autonomous/state_sync.sh out "$GITHUB_WORKSPACE/work" "$GITHUB_WORKSPACE/state"
+          cd state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "state unchanged — nothing to commit"
+            exit 0
+          fi
+          git commit -m "autonomous deep train run ${{ github.run_id }} ($(date -u +%FT%TZ))"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "${{ steps.cfg.outputs.branch }}" \
+               && git push origin "HEAD:${{ steps.cfg.outputs.branch }}"; then
+              echo "state pushed on attempt $i"
+              exit 0
+            fi
+            echo "push attempt $i failed — retrying"
+            sleep 5
+          done
+          echo "::error::state push failed after 5 attempts"
+          exit 1

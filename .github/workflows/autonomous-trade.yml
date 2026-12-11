@@ -3,9 +3,10 @@ name: autonomous-trade
 # Autonomous paper-trading engine: runs the five book steps hourly and
 # republishes all dashboard feeds to the state branch.
 #
-# THIS STAGE: shadow mode only. The schedule path hard-codes shadow, and
-# a production dispatch is refused twice — here, and again inside
-# run_engine.py. Production is enabled by the main agent at cutover.
+# PRODUCTION (cutover 2026-12-05): push/schedule triggers run production
+# mode against the live-state branch; workflow_dispatch may still pick
+# shadow (autonomous-shadow branch) for verification. The mode is
+# resolved in the cfg step below and enforced again inside run_engine.py.
 #
 # Single-writer discipline: this workflow and autonomous-retrain share
 # the concurrency group "autonomous-state-writer", so state-branch
@@ -15,7 +16,7 @@ on:
   schedule:
     - cron: '7 * * * *' # hourly, ~7 min past the hour UTC
   push:
-    # Git-only dispatch lever: pushing to this branch fires one shadow
+    # Git-only dispatch lever: pushing to this branch fires one production
     # run (the Muse connector's GitHub MCP server exposes no Actions
     # dispatch tool). The branch is a frozen copy of main; it never
     # receives state commits (those go to the state branch only).
@@ -24,12 +25,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Run mode (production is refused in this stage)'
+        description: 'Run mode (production writes live-state; shadow writes autonomous-shadow)'
         type: choice
         options:
           - shadow
           - production
-        default: shadow
+        default: production
 
 permissions:
   contents: write
@@ -40,6 +41,9 @@ concurrency:
 
 jobs:
   trade:
+    # Only 'poke:' commits trigger runs on push — re-syncing the poke
+    # branch to a new main must not fire an off-schedule run.
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'poke:')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -47,13 +51,17 @@ jobs:
         id: cfg
         run: |
           MODE="${{ inputs.mode }}"
-          if [ -z "$MODE" ]; then MODE="shadow"; fi
-          if [ "$MODE" != "shadow" ]; then
-            echo "::error::mode '$MODE' is disabled in this stage — shadow only."
+          if [ -z "$MODE" ]; then MODE="production"; fi
+          if [ "$MODE" != "shadow" ] && [ "$MODE" != "production" ]; then
+            echo "::error::unknown mode '$MODE' (want shadow or production)."
             exit 1
           fi
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
-          echo "branch=autonomous-shadow" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = "production" ]; then
+            echo "branch=live-state" >> "$GITHUB_OUTPUT"
+          else
+            echo "branch=autonomous-shadow" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check out code (main)
         uses: actions/checkout@v4
