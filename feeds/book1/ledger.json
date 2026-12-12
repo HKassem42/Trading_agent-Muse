@@ -1,1 +1,1 @@
-{"ledger":[],"closed":[],"friction":{"fees_all":0,"fees_30d":0,"drift_bps":null,"drift_usd":null,"n":0,"excl":0},"risk":{"peak":100000.0,"floor_gap":5000.0,"floor_gap_pct":5.26,"exp":0.0,"cap":75}}
+{"ledger":[["2026-12-12T04:00:00","SELL",47552.13,0.525739,37.5]],"closed":[],"friction":{"fees_all":37.5,"fees_30d":37.5,"drift_bps":0.0,"drift_usd":0.0,"n":1,"excl":0},"risk":{"peak":100000.0,"floor_gap":4962.5,"floor_gap_pct":5.22,"exp":25.01,"cap":75}}
