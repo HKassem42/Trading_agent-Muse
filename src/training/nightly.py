@@ -279,6 +279,64 @@ def train_ha_challenger(Htr: pd.DataFrame, ytr: pd.Series,
     return score
 
 
+# Test-clock action order (Kass, 2026-12-11): the Training Lab shows
+# the same 24-hour decision clock as the Master desk, but for each
+# model's grading exam. Hours are Detroit wall-clock hours; each hour
+# row is [hold, buy, sell, short, cover]. "Cover" follows the Master
+# clock's naming: a BUY pressed while short (or, under Kass's
+# sell-closes-both design, a SELL pressed while short) counts as a
+# cover, not as a buy/sell -- so the clock shows whether the brain
+# ever actually exits a short, the exact wall Kass spotted.
+TEST_CLOCK_ACTIONS = ("hold", "buy", "sell", "short", "cover")
+
+
+def _detroit_hour(ts) -> int:
+    """Detroit wall-clock hour (0..23) of a decision-candle timestamp.
+    Naive stamps are UTC (the feed convention everywhere else)."""
+    from zoneinfo import ZoneInfo
+
+    dt = pd.Timestamp(ts)
+    if dt.tzinfo is None:
+        dt = dt.tz_localize("UTC")
+    return int(dt.tz_convert(ZoneInfo("America/Detroit")).hour)
+
+
+def _clock_action(action: int, btc_before: float,
+                  sell_closes_both: bool) -> str:
+    """The clock's name for one pressed button, given the position it
+    was pressed from. Pure naming -- never changes execution."""
+    if btc_before < -1e-10 and (
+            action == 1 or (action == 2 and sell_closes_both)):
+        return "cover"
+    return ("hold", "buy", "sell", "short")[int(action)]
+
+
+def _sum_test_clocks(clocks: list) -> dict | None:
+    """Sum per-window test clocks into one exam clock. None unless
+    EVERY window carries a well-formed clock -- a partial clock
+    presented as the whole exam would be a wrong clock."""
+    if not clocks:
+        return None
+    hours = [[0] * len(TEST_CLOCK_ACTIONS) for _ in range(24)]
+    total = 0
+    for clock in clocks:
+        if not isinstance(clock, dict):
+            return None
+        rows = clock.get("hours")
+        if not isinstance(rows, list) or len(rows) != 24:
+            return None
+        for h, row in enumerate(rows):
+            if not isinstance(row, list) or len(row) != len(TEST_CLOCK_ACTIONS):
+                return None
+            for j, v in enumerate(row):
+                if not isinstance(v, int) or v < 0:
+                    return None
+                hours[h][j] += v
+                total += v
+    return {"from": clocks[0].get("from"), "to": clocks[-1].get("to"),
+            "total": total, "hours": hours}
+
+
 def evaluate_ppo(model_path: Path, sup, p_up, episodes: int = 10,
                  feature_columns=None) -> dict:
     """Deterministic rollouts on ONE evaluation window: chronological,
@@ -308,6 +366,11 @@ def evaluate_ppo(model_path: Path, sup, p_up, episodes: int = 10,
     model = PPO.load(model_path)
     rewards, pnls, trips, ep_dds = [], [], [], []
     action_counts = {"hold": 0, "buy": 0, "sell": 0, "short": 0}
+    # Test clock (2026-12-11): every decision this window, bucketed by
+    # Detroit hour. Instrumentation only -- counting the button the
+    # brain already pressed, from the position it pressed it in.
+    clock_hours = [[0] * len(TEST_CLOCK_ACTIONS) for _ in range(24)]
+    clock_from = clock_to = None
     # Unique scratch DB per process (audit 2026-10-20): the fixed /tmp
     # path collided when a manual evaluation overlapped the nightly run.
     tmp = Path("/tmp") / f"tam_eval_{os.getpid()}.db"
@@ -326,6 +389,20 @@ def evaluate_ppo(model_path: Path, sup, p_up, episodes: int = 10,
             while not done:
                 action, _ = model.predict(obs, deterministic=True)
                 action_counts[["hold", "buy", "sell", "short"][int(action)]] += 1
+                candle_ts = sup.index[env._cursor]
+                named = _clock_action(
+                    int(action), env.broker.btc,
+                    # getattr: production env has no sell_closes_both
+                    # (lab-only flag) -- absence means production buttons.
+                    getattr(env, "sell_closes_both", False))
+                clock_hours[_detroit_hour(candle_ts)][
+                    TEST_CLOCK_ACTIONS.index(named)] += 1
+                stamp = pd.Timestamp(candle_ts)
+                if stamp.tzinfo is None:
+                    stamp = stamp.tz_localize("UTC")
+                iso = stamp.tz_convert("UTC").isoformat()
+                clock_from = iso if clock_from is None else clock_from
+                clock_to = iso
                 obs, r, done, _, _ = env.step(int(action))
                 ep_r += r
                 curve.append(env._prev_eq)
@@ -352,6 +429,9 @@ def evaluate_ppo(model_path: Path, sup, p_up, episodes: int = 10,
         "round_trips_per_day": float(np.mean(trips)) if trips else 0.0,
         "action_mix": {k: round(v / total_actions, 3)
                        for k, v in action_counts.items()},
+        "test_clock": {"from": clock_from, "to": clock_to,
+                       "total": int(sum(action_counts.values())),
+                       "hours": clock_hours},
     }
 
 
@@ -434,12 +514,14 @@ def _agg(res) -> dict:
     count rides in each windows[] entry). The one deliberate
     exception is action_mix: only the LAST window's mix is recorded,
     by design -- the dashboard labels it exactly that ("last grading
-    window"), and the floor reads the same recorded mix."""
+    window"), and the floor reads the same recorded mix. The test
+    clock (2026-12-11) is the opposite: summed over ALL windows, so
+    the Lab clock shows every decision of the whole exam."""
     if res is None:
         return {"mean_reward": -999.0, "total_pnl": 0.0,
                 "max_drawdown": 0.0, "mean_drawdown": 0.0,
                 "bench_pnl": 0.0, "episodes": 0,
-                "round_trips_per_day": 0.0,
+                "round_trips_per_day": 0.0, "test_clock": None,
                 "score": -1e9, "runnable": False}
     ws = res["windows"]
     return {"score": res["agg_score"], "total_pnl": res["total_pnl"],
@@ -452,6 +534,8 @@ def _agg(res) -> dict:
             "round_trips_per_day": float(np.mean(
                 [w["round_trips_per_day"] for w in ws])),
             "action_mix": ws[-1]["action_mix"],
+            "test_clock": _sum_test_clocks(
+                [w.get("test_clock") for w in ws]),
             "windows": [{"score": round(w["score"], 2),
                          "pnl": round(w["total_pnl"], 2),
                          "bench": round(w["bench_pnl"], 2),

@@ -1,0 +1,12 @@
+[Unit]
+Description=TradingAgent-Muse autonomous-engine poke (hourly GitHub Actions trigger)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/hatch/workspace/trading-agent-muse
+ExecStart=/home/hatch/workspace/trading-agent-muse/system/tam-poke.sh
+
+[Install]
+WantedBy=multi-user.target

@@ -940,3 +940,66 @@ def test_master_plateau_all_caps_bounded(tmp_path, monkeypatch):
     print(f"master plateau (all caps, no vision) bytes={len(payload)}")
     assert len(payload) < 31_000, (
         f"master plateau over the sentinel: {len(payload)}")
+
+
+def test_master_weekhour_matches_closed_trades():
+    """Weekday x hour P&L heatmap (2026-11-24): the master feed's
+    weekhour section must be a pure aggregation of the stored closed
+    round trips -- recomputed here independently from the five paper
+    DBs via snapshot.closed_trades, close timestamps converted to
+    America/Detroit (Mon=0 .. Sun=6, hour 0..23). No invented series:
+    cell P&L sums to the fleet closed P&L, cell trade counts sum to
+    the fleet closed-trade count, and every cell's wins <= its n."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    det = ZoneInfo("America/Detroit")
+    m = _master()
+    wh = m["weekhour"]
+    dbs = [compact.DATA / "paper.db", compact.SHADOW_DB,
+           compact.GATED_DB, compact.HA_DB, compact.CHAMP_DB]
+    expect: dict[tuple[int, int], list] = {}
+    exp_n = 0
+    exp_pnl = 0.0
+    for path in dbs:
+        con = sqlite3.connect(path)
+        try:
+            for c in snapshot.closed_trades(con):
+                dt = datetime.fromisoformat(c["close_ts"]).replace(
+                    tzinfo=timezone.utc).astimezone(det)
+                key = (dt.weekday(), dt.hour)
+                cell = expect.setdefault(key, [0.0, 0, 0])
+                cell[0] += c["pnl"]
+                cell[1] += 1
+                cell[2] += 1 if c["pnl"] > 0 else 0
+                exp_n += 1
+                exp_pnl += c["pnl"]
+        finally:
+            con.close()
+    assert wh["n"] == exp_n
+    assert wh["pnl"] == round(exp_pnl)
+    assert sum(c[3] for c in wh["cells"]) == exp_n == wh["n"]
+    got = {(c[0], c[1]): c for c in wh["cells"]}
+    assert set(got) == set(expect)
+    for key, cell in expect.items():
+        g = got[key]
+        assert g[2] == round(cell[0]), (key, g, cell)
+        assert g[3] == cell[1]
+        assert g[4] == cell[2]
+        assert 0 <= g[0] <= 6 and 0 <= g[1] <= 23
+        assert isinstance(g[2], int) and g[3] >= 1 and 0 <= g[4] <= g[3]
+    # Sparse by construction: only non-empty cells ship, at most 7*24.
+    assert len(wh["cells"]) <= 168
+    assert wh["cells"] == sorted(wh["cells"])
+
+
+def test_master_weekhour_bounded():
+    """The weekhour section is bounded by construction: at most 168
+    sparse cells, each a 5-int row. Worst case ~168 x 22B; the live
+    section must stay far under that, and the no-vision payload must
+    stay under the 31,000B sentinel (the diet-round-7 budget -- do
+    NOT raise it if this trips; diet at the builder)."""
+    m = _master()
+    wh_bytes = len(json.dumps(m["weekhour"], separators=(",", ":")))
+    assert wh_bytes <= 168 * 22 + 64, f"weekhour bytes={wh_bytes}"
+    payload = json.dumps(m, separators=(",", ":"))
+    assert len(payload) < 31_000, f"master no-vision bytes={len(payload)}"

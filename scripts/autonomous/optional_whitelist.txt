@@ -1,0 +1,4 @@
+# Optional state paths: copied by state_sync.sh only when they exist.
+# ppo_train.py writes this resume sidecar only while a PPO train is in
+# flight, so it is legitimately absent most of the time.
+models/ppo_challenger_progress.json

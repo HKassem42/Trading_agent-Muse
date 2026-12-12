@@ -82,13 +82,19 @@ def trade_stats(con: sqlite3.Connection) -> dict:
     return {
         "total_trades": n,
         "net_pnl": round(sum(pnls), 2),
-        "win_pct": round(100 * len(wins) / n, 2) if n else 0.0,
+        # No closed trades yet: win % is undefined, not 0.0 -- 0.0 reads
+        # as "lost every trade" on the dashboard (same class as the
+        # profit_factor None below, audit 2026-10-20). Likewise avg
+        # win/loss and expectancy are undefined with no trades (or no
+        # wins / no losses), never 0.0. Net/gross sums stay 0.0: a sum
+        # over zero trades genuinely is $0.
+        "win_pct": round(100 * len(wins) / n, 2) if n else None,
         # No losses yet: profit factor is undefined (infinite), not 0.0 --
         # 0.0 reads as "worst possible" on the dashboard (audit 2026-10-20).
         "profit_factor": round(gross_profit / gross_loss, 2) if gross_loss else None,
-        "avg_win": round(sum(wins) / len(wins), 2) if wins else 0.0,
-        "avg_loss": round(sum(losses) / len(losses), 2) if losses else 0.0,
-        "expectancy": round(sum(pnls) / n, 2) if n else 0.0,
+        "avg_win": round(sum(wins) / len(wins), 2) if wins else None,
+        "avg_loss": round(sum(losses) / len(losses), 2) if losses else None,
+        "expectancy": round(sum(pnls) / n, 2) if n else None,
         "gross_profit": round(gross_profit, 2),
         "gross_loss": round(gross_loss, 2),
     }
@@ -118,7 +124,9 @@ def daily_calendar(con: sqlite3.Connection) -> list[dict]:
             {"date": key,
              "pnl": round(sum(pnls), 2),
              "trades": len(pnls),
-             "win_pct": round(100 * sum(1 for p in pnls if p > 0) / len(pnls), 1) if pnls else 0.0})
+             # A day with no closed trades has no win % -- null, not
+             # 0.0 (0.0 reads as "lost every trade that day").
+             "win_pct": round(100 * sum(1 for p in pnls if p > 0) / len(pnls), 1) if pnls else None})
         day += timedelta(days=1)
     return out
 
@@ -191,9 +199,9 @@ def _fresh_account_snapshot(snap: dict) -> dict:
     except Exception:
         btc_price = None
     zero_stats = {
-        "total_trades": 0, "net_pnl": 0.0, "win_pct": 0.0,
-        "profit_factor": 0.0, "avg_win": 0.0, "avg_loss": 0.0,
-        "expectancy": 0.0, "gross_profit": 0.0, "gross_loss": 0.0,
+        "total_trades": 0, "net_pnl": 0.0, "win_pct": None,
+        "profit_factor": None, "avg_win": None, "avg_loss": None,
+        "expectancy": None, "gross_profit": 0.0, "gross_loss": 0.0,
     }
     snap.update({
         "status": "live",
@@ -365,9 +373,11 @@ def build_trading_snapshot(db_path=None, state_path=None) -> dict:
         "stop_trailing": 1 if stop_trailing else 0,
         "unrealized_pct": (round(price / entry - 1, 4) if btc > 0
                            else round(1 - price / entry, 4) if btc < 0
-                           else 0.0) if entry else 0.0,
+                           else 0.0) if entry else (0.0 if not btc else None),
         "day_pnl": round(day_pnl, 2),
-        "day_reward": 1 if day_pnl > 0 else -1,
+        # A flat day is neither a win nor a loss: 0, not -1 (the
+        # fresh-account snapshot already uses 0 for "no day yet").
+        "day_reward": 1 if day_pnl > 0 else (-1 if day_pnl < 0 else 0),
         "agent_stance": live.get("last_stance"),
         "stacker_p_up": live.get("last_p_up"),
         "last_candle": live.get("last_ts"),
@@ -414,7 +424,8 @@ def build_training_snapshot() -> dict:
         for day in sorted(by_day):
             eqs = by_day[day]
             pnl = eqs[-1] - eqs[0]
-            reward_history.append({"date": day, "reward": 1 if pnl > 0 else -1,
+            # A flat day is neither a win nor a loss: 0, not -1.
+            reward_history.append({"date": day, "reward": 1 if pnl > 0 else (-1 if pnl < 0 else 0),
                                    "pnl": round(pnl, 2)})
         con.close()
 

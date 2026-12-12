@@ -366,8 +366,12 @@ def test_wfe_exam_of_previous_pairing_is_reference_only(
 def test_wfe_pair_defaults_to_the_original_pairing(
         tmp_path, monkeypatch):
     """A manifest with no recorded exam attribution (the pre-swap
-    shape) attributes the registry exam to its own pairing."""
+    shape) attributes the registry exam to its own pairing -- but a
+    manifest that records no driver/eyes at all names no pairing:
+    the pair is [None, None], never the old [44, 64] default, which
+    asserted the ORIGINAL pairing for any manifest that omitted
+    the keys (blank-not-fake audit 2026-11-24)."""
     man = _wfe_setup(tmp_path, monkeypatch, "2026-10-26T01:00:00", 0)
     w = compact._wfe_block(man, {"pnl": 0.0, "pct": 0.0})
-    assert w["pair"] == [44, 64]
+    assert w["pair"] == [None, None]
     assert w["pexam"] is None

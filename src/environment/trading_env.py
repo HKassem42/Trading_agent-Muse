@@ -48,6 +48,15 @@ masked rollout proved it cannot create buys (bull-window buy rate
 0.4% -> 0.4%), and SELL while flat is already behaviorally identical
 to HOLD in this env, so an env-level remap would be a no-op (see
 tests/test_ppo_buy_fix.py::test_sell_while_flat_is_hold).
+
+LAB-ONLY Kass design (2026-12-11, sell_closes_both, default OFF):
+BUY opens/adds a long only, SHORT opens/adds a short only, SELL
+fully closes WHICHEVER position is open (long exit or short cover),
+HOLD is the stay-or-go gate. BUY while short and SHORT while long
+are no-ops (closing is SELL's job); SELL while flat is a no-op.
+Production semantics make SELL a dead button while short and force
+covering through BUY -- the BUY-while-short wall (~0% across runs
+154/155/162/163). Stops/trailing/fees/tranches unchanged.
 """
 
 from __future__ import annotations
@@ -85,6 +94,18 @@ class TradingEnv(gym.Env):
         symmetric_exit: bool = False,
         boundary_penalty: float = 0.0,
         realized_bonus: float = 0.0,
+        # LAB-ONLY scale diagnostic (2026-12-11, run-153 buy collapse):
+        # defaults are the production values, byte-identical behavior.
+        # reward_clip: ceiling on the dense per-step reward (prod 1.0).
+        # obs_scale_p_up / obs_scale_unrealized: multipliers on the two
+        # observation dims whose typical magnitude is far below the
+        # rest (centered stacker vote; unrealized P&L as a raw
+        # fraction), applied before the final [-1, 1] clip.
+        reward_clip: float = 1.0,
+        obs_scale_p_up: float = 1.0,
+        obs_scale_unrealized: float = 1.0,
+        # LAB-ONLY Kass design (2026-12-11, see module docstring).
+        sell_closes_both: bool = False,
     ) -> None:
         super().__init__()
         # Feature set (2026-10-25 generalization for the features-v6
@@ -113,6 +134,10 @@ class TradingEnv(gym.Env):
         self.symmetric_exit = bool(symmetric_exit)
         self.boundary_penalty = float(boundary_penalty)
         self.realized_bonus = float(realized_bonus)
+        self.reward_clip = float(reward_clip)
+        self.obs_scale_p_up = float(obs_scale_p_up)
+        self.obs_scale_unrealized = float(obs_scale_unrealized)
+        self.sell_closes_both = bool(sell_closes_both)
         # Post-trade equity at which the current position opened (the
         # realized-P&L term's baseline); None while flat.
         self._open_eq: float | None = None
@@ -141,7 +166,7 @@ class TradingEnv(gym.Env):
         row = self.df.iloc[i]
         price = float(row["close"])
         # stacker p_up is a probability in [0, 1]; center it to [-1, 1].
-        p_up_c = 2.0 * float(self.stacker_p_up[i]) - 1.0
+        p_up_c = self.obs_scale_p_up * (2.0 * float(self.stacker_p_up[i]) - 1.0)
         market = [float(row[c]) for c in self.feature_columns] + [p_up_c]
         eq = self.broker.equity(price)
         # cash/btc fractions already live in [0, 1]; unrealized_pct is an
@@ -150,7 +175,7 @@ class TradingEnv(gym.Env):
         port = [
             self.broker.cash / max(eq, 1e-9),
             self.broker.btc * price / max(eq, 1e-9),
-            self.broker.unrealized_pct(price),
+            self.obs_scale_unrealized * self.broker.unrealized_pct(price),
         ]
         state = np.array(market + port, dtype=np.float32)
         return np.clip(state, -1.0, 1.0).astype(np.float32)
@@ -193,6 +218,45 @@ class TradingEnv(gym.Env):
         val = float(row["atr_pct_raw"])
         return val if np.isfinite(val) and val > 0 else None
 
+    def _execute(self, action: int, price: float, ts: str, ctx: str,
+                 atr: float | None) -> None:
+        """Dispatch one decision to the broker at `price`.
+
+        Production semantics (default) are exactly the historical
+        branches. With sell_closes_both (Kass 2026-12-11, lab-only):
+        BUY only opens/adds a long, SHORT only opens/adds a short,
+        SELL fully closes whichever position is open."""
+        if self.sell_closes_both:
+            if action == 1 and self.broker.btc >= 0:
+                self.broker.buy(price, reason="ppo", ts=ts,
+                                atr_pct=atr, context=ctx)
+            elif action == 2:
+                if self.broker.btc > 0:
+                    self.broker.sell(price, reason="ppo", ts=ts,
+                                     context=ctx)
+                elif self.broker.btc < 0:
+                    self.broker.cover(price, reason="cover", ts=ts,
+                                      context=ctx)
+            elif action == 3 and self.broker.btc <= 0:
+                self.broker.short_open(price, reason="ppo", ts=ts,
+                                       atr_pct=atr, context=ctx)
+            return
+        if action == 1:
+            if self.symmetric_exit and self.broker.btc < 0:
+                # LAB-ONLY: one decision exits a full short, as one
+                # SELL exits a full long (production: tranche-capped
+                # cover via broker.buy, up to 3 BUYs for a full exit).
+                self.broker.cover(price, reason="cover", ts=ts,
+                                  context=ctx)
+            else:
+                self.broker.buy(price, reason="ppo", ts=ts,
+                                atr_pct=atr, context=ctx)
+        elif action == 2:
+            self.broker.sell(price, reason="ppo", ts=ts, context=ctx)
+        elif action == 3:
+            self.broker.short_open(price, reason="ppo", ts=ts,
+                                   atr_pct=atr, context=ctx)
+
     def step(self, action: int):
         i = self._cursor
         row = self.df.iloc[i]
@@ -211,21 +275,7 @@ class TradingEnv(gym.Env):
             low_px = float(erow["low"]) if "low" in erow else close_px
             high_px = float(erow["high"]) if "high" in erow else close_px
             ets = str(erow.name)
-            if action == 1:
-                if self.symmetric_exit and self.broker.btc < 0:
-                    # LAB-ONLY: one decision exits a full short, as one
-                    # SELL exits a full long (production: tranche-capped
-                    # cover via broker.buy, up to 3 BUYs for a full exit).
-                    self.broker.cover(open_px, reason="cover", ts=ets,
-                                      context=ctx)
-                else:
-                    self.broker.buy(open_px, reason="ppo", ts=ets,
-                                    atr_pct=atr, context=ctx)
-            elif action == 2:
-                self.broker.sell(open_px, reason="ppo", ts=ets, context=ctx)
-            elif action == 3:
-                self.broker.short_open(open_px, reason="ppo", ts=ets,
-                                       atr_pct=atr, context=ctx)
+            self._execute(action, open_px, ets, ctx, atr)
             stop_fill = self.broker.check_stop(
                 close_px, ts=ets, low=low_px, high=high_px, context=ctx)
             mark_price = close_px
@@ -238,19 +288,7 @@ class TradingEnv(gym.Env):
             # (wick-throughs count), like live.
             stop_fill = self.broker.check_stop(price, ts=ts, low=low,
                                                high=high, context=ctx)
-            if action == 1:
-                if self.symmetric_exit and self.broker.btc < 0:
-                    # LAB-ONLY symmetric exit (see next_open branch).
-                    self.broker.cover(price, reason="cover", ts=ts,
-                                      context=ctx)
-                else:
-                    self.broker.buy(price, reason="ppo", ts=ts,
-                                    atr_pct=atr, context=ctx)
-            elif action == 2:
-                self.broker.sell(price, reason="ppo", ts=ts, context=ctx)
-            elif action == 3:
-                self.broker.short_open(price, reason="ppo", ts=ts,
-                                       atr_pct=atr, context=ctx)
+            self._execute(action, price, ts, ctx, atr)
             mark_price = price
 
         # A stop-out is the broker's exit, not the agent completing a
@@ -275,7 +313,7 @@ class TradingEnv(gym.Env):
         eq_after = self.broker.equity(mark_price)
         prev = max(self._prev_eq, 1e-9)
         step_r = 100.0 * float(np.log(eq_after / prev))
-        reward = float(np.clip(step_r, -1.0, 1.0))
+        reward = float(np.clip(step_r, -self.reward_clip, self.reward_clip))
         self._prev_eq = eq_after
 
         # LAB-ONLY realized-P&L term (see module docstring): a

@@ -268,3 +268,38 @@ restored seat (the 2026-11-04T22:00:00Z candle).
   mark (~2026-11-29).
 - Run 83's gate remains separately PENDING KASS; nothing in
   this amendment rules on it.
+
+## Amendment — Segment 4 (2026-12-11, Kass's direct order: book reset)
+
+### Segment 3 — CLOSED (2026-11-04T22:00Z → 2026-12-11T22:00Z candles)
+
+Kass ordered all five books reset to start over trading
+(main chat, 2026-12-11 17:44 EST: *"reset every single book
+1-5"*). Segment 3 closes at the 2026-12-11T22:00:00Z candle
+with the book FLAT at **$91,803.74** (128 trades whole-book).
+Gate totals at the close: **233 attempts, 101 taken, 132
+vetoed** whole-book; Segment 3 alone accounts for **212
+attempts, 92 taken, 120 vetoed** (Segments 1+2 closed at 21
+attempts, 9 taken, 12 vetoed). The pre-registered 30-day
+checkpoint review was delivered and Kass ruled 2026-12-04 to
+keep the gate at 0.55, so Segment 3 ran its full course
+unchanged. Full pre-reset state (paper_gated.db including the
+complete gate_decisions evidence, live_state, decision log)
+is archived at
+`goals/tradingagent-muse-learning-trading-bot/hidden_files/book_reset_archive_2026-12-11/`
+and preserved in git history on the live-state and
+autonomous-shadow branches.
+
+### Segment 4 — OPEN (from the first candle after the reset)
+
+Configuration unchanged: run 99 driver, run 73 eyes, run 82
+gate (sha256 cf7630c0…, never retrained), threshold **0.55**.
+Only the book state is fresh: $100,000 FLAT, empty ledger,
+anchor candle 2026-12-11T22:00:00Z; Segment 4 begins with
+the first decision candle, 2026-12-11T23:00:00Z. The reset
+was executed on the production state (live-state branch,
+commit 38f381c) after the autonomy flip — GitHub Actions is
+now the single writer; the gate model, seat, and judging
+rules are byte-identical to Segment 3. Segment totals are
+reported per segment alongside running totals, as before.
+Run 83's gate remains separately PENDING KASS.

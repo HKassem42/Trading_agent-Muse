@@ -1,0 +1,39 @@
+# TradingAgent-Muse autonomous state whitelist.
+# Every path the GitHub Actions engine needs from (and returns to) the state
+# branch, relative to the project root. state_sync.sh copies exactly these
+# paths — nothing else ever crosses between the work tree and the state
+# branch. data/train_tmp_*.db junk is deliberately absent and must never be
+# added. One path per line; directories end with /.
+data/paper.db
+data/paper_shadow.db
+data/paper_gated.db
+data/paper_ha.db
+data/paper_champ.db
+data/training.db
+data/live_state.json
+data/live_state_shadow.json
+data/live_state_gated.json
+data/live_state_ha.json
+data/live_state_champ.json
+data/live_seat.json
+data/shadow_seat.json
+data/gated_seat.json
+data/ha_seat.json
+data/champ_seat.json
+data/lab_notes.json
+data/park_status.json
+data/decisions/
+data/cache/
+data/timeseries_matrix/btc_usd_1h_matrix_v2.csv
+models/live_seat/
+models/shadow_seat/
+models/gated_seat/
+models/ha_seat/
+models/champ_seat/
+models/archive/
+models/stacker_champion.pkl
+models/stacker_champion.json
+models/ppo_champion.zip
+models/stacker_challenger.pkl
+models/ppo_challenger.zip
+models/ppo_challenger_curve.json
