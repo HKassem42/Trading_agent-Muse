@@ -42,6 +42,16 @@ HEARTBEAT_URL = (
     "live-state/feeds/heartbeat.json"
 )
 STALE_SEC = 2 * 3600
+# Candle staleness is measured from candle CLOSE (start + 1h), not start:
+# a healthy hourly cycle lands ~5-10 min after close, so age-from-start
+# crosses any 2h threshold every hour in the :00-:08 window and false-
+# alarms (2026-12-13 22:06Z FAILED while the 21:00Z candle was mid-run).
+# 90 min after close = one full missed cycle + grace, still no false alarm.
+CANDLE_STALE_SEC = 90 * 60
+CANDLE_LEN_SEC = 3600
+# Don't fire a recovery poke on top of a just-fired timer poke: the run
+# is still in flight and the duplicate only queues behind concurrency.
+POKE_DEDUP_SEC = 600
 VERIFY_SEC = 120
 
 
@@ -97,7 +107,10 @@ def last_poke_age():
 def heartbeat_age():
     """Seconds since live-state heartbeat generated_at, or None."""
     try:
-        with urllib.request.urlopen(HEARTBEAT_URL, timeout=30) as r:
+        # Cache-bust: raw.githubusercontent CDN can serve a copy tens of
+        # minutes old, which made a healthy writer look stale.
+        url = f"{HEARTBEAT_URL}?cb={int(time.time())}"
+        with urllib.request.urlopen(url, timeout=30) as r:
             hb = json.loads(r.read().decode())
         ts = datetime.strptime(hb["generated_at"], "%Y-%m-%dT%H:%M:%S+00:00")
         return time.time() - ts.replace(tzinfo=timezone.utc).timestamp(), hb
@@ -153,8 +166,11 @@ def healthy():
         return False, f"live-state heartbeat stale ({hb_age:.0f}s old)"
     if candle_age is None:
         return False, "heartbeat books unreadable"
-    if candle_age > STALE_SEC:
-        return False, f"newest book candle stale ({candle_age:.0f}s old)"
+    candle_close_age = candle_age - CANDLE_LEN_SEC
+    if candle_close_age > CANDLE_STALE_SEC:
+        return False, (
+            f"newest book candle stale ({candle_close_age:.0f}s since close)"
+        )
     newest = max(b["last_candle"] for b in hb["books"].values())
     poke_age = last_poke_age()
     poke_ok = (
@@ -223,8 +239,15 @@ def main() -> int:
         else:
             run(["systemctl", "start", "tam-poke.timer"])
             actions.append("timer started")
-        run(["systemctl", "start", "tam-poke.service"])
-        actions.append("one immediate poke fired")
+        poke_age = last_poke_age()
+        if poke_age is not None and poke_age < POKE_DEDUP_SEC:
+            actions.append(
+                f"immediate poke skipped (last poke {poke_age:.0f}s ago, "
+                "run likely in flight)"
+            )
+        else:
+            run(["systemctl", "start", "tam-poke.service"])
+            actions.append("one immediate poke fired")
     except Exception as e:  # noqa: BLE001 - report, don't crash
         line = f"FAILED was: {reasons}; recovery error: {e}"
         print(line)
