@@ -38,8 +38,8 @@ TIMER_SRC = PROJECT / "system" / "tam-poke.timer"
 SERVICE_DST = Path("/etc/systemd/system/tam-poke.service")
 TIMER_DST = Path("/etc/systemd/system/tam-poke.timer")
 HEARTBEAT_URL = (
-    "https://raw.githubusercontent.com/HKassem42/Trading_agent-Muse/"
-    "live-state/feeds/heartbeat.json"
+    "https://api.github.com/repos/HKassem42/Trading_agent-Muse/"
+    "contents/feeds/heartbeat.json?ref=live-state"
 )
 STALE_SEC = 2 * 3600
 # Candle staleness is measured from candle CLOSE (start + 1h), not start:
@@ -107,10 +107,14 @@ def last_poke_age():
 def heartbeat_age():
     """Seconds since live-state heartbeat generated_at, or None."""
     try:
-        # Cache-bust: raw.githubusercontent CDN can serve a copy tens of
-        # minutes old, which made a healthy writer look stale.
-        url = f"{HEARTBEAT_URL}?cb={int(time.time())}"
-        with urllib.request.urlopen(url, timeout=30) as r:
+        # API contents endpoint, not raw.githubusercontent: the raw CDN
+        # served a ~35-min-old heartbeat on 2026-12-13, making a healthy
+        # writer look stale. ~12 req/hr at 5-min cadence, under the
+        # unauthenticated limit.
+        req = urllib.request.Request(
+            HEARTBEAT_URL, headers={"Accept": "application/vnd.github.raw"}
+        )
+        with urllib.request.urlopen(req, timeout=30) as r:
             hb = json.loads(r.read().decode())
         ts = datetime.strptime(hb["generated_at"], "%Y-%m-%dT%H:%M:%S+00:00")
         return time.time() - ts.replace(tzinfo=timezone.utc).timestamp(), hb
