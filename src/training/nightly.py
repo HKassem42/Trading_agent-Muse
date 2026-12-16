@@ -921,9 +921,12 @@ def main() -> None:
     p_up_windows = [p_up_hold_all[k * 264:(k + 1) * 264] for k in range(3)]
     p_up_train = crossfit_p_up(Htr, ytr,
                                pipeline_factory=_pick_factory)
-    # Weekly deep train (v4): TAM_DEEP=1 -> 300k steps instead of 60k.
+    # Kass order 2026-12-16: EVERY nightly train runs 300k steps
+    # (was 60k nightly / 300k weekly-deep). Deep keeps 300k too --
+    # the deep/nightly distinction now lives in identity/resume
+    # tagging, not train length.
     deep = bool(os.environ.get("TAM_DEEP"))
-    timesteps = 300_000 if deep else 60_000
+    timesteps = 300_000 if deep else 300_000
     challenger_path = train_ppo(
         timesteps=timesteps, warm_start=True,
         champion_path=MODELS / "ppo_champion.zip",
