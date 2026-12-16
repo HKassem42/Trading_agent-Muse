@@ -2312,6 +2312,140 @@ def build_models_manifest() -> dict:
             "page_size": MODELS_PAGE_SIZE}
 
 
+# Test clocks (Kass, 2026-12-11): the Master desk's 24-hour decision
+# clock, for the Training Lab -- what each brain did on its grading
+# exam, hour by Detroit hour. Bounded by design: the sitting PPO
+# champion plus the newest challengers, TEST_CLOCK_MAX entries total,
+# each 24 hour-rows of [hold, buy, sell, short, cover] counts, so the
+# file stays a few KB no matter how large the registry grows. Clocks
+# are read from the registry record the grader wrote
+# (metrics.challenger.test_clock, summed over all duel windows by
+# nightly._agg since 2026-12-11); a model graded before that
+# recording existed carries hours=None with the reason -- an honest
+# NA, never a reconstructed split. The champion's entry prefers its
+# own crowning-exam clock, else the newest duel's champion-side clock
+# (the champion re-graded on that duel's windows, labelled with the
+# source run so the exam is never misattributed).
+TEST_CLOCK_MAX = 12
+TEST_CLOCK_ACTIONS = ["hold", "buy", "sell", "short", "cover"]
+
+
+def _valid_test_clock(raw) -> dict | None:
+    """A registry test clock, shape-checked and cross-footed, or None.
+    A clock whose hours do not sum to its total is dropped whole --
+    a wrong clock is worse than no clock."""
+    if not isinstance(raw, dict):
+        return None
+    rows = raw.get("hours")
+    if not isinstance(rows, list) or len(rows) != 24:
+        return None
+    hours = []
+    total = 0
+    for row in rows:
+        if not isinstance(row, list) or len(row) != len(TEST_CLOCK_ACTIONS):
+            return None
+        if any(not isinstance(v, int) or isinstance(v, bool) or v < 0
+               for v in row):
+            return None
+        hours.append([int(v) for v in row])
+        total += sum(row)
+    if total <= 0:
+        return None
+    recorded = raw.get("total")
+    if isinstance(recorded, int) and recorded != total:
+        return None
+    return {"from": raw.get("from"), "to": raw.get("to"),
+            "total": total, "hours": hours}
+
+
+def build_training_testclocks(runs_desc: list[dict] | None = None) -> dict:
+    """feeds/training/testclocks.json -- see TEST_CLOCK_MAX note."""
+    if runs_desc is None:
+        runs_desc = _all_runs_desc()
+    names = {row[0]: row[2] for row in _models_index(runs_desc)}
+    by_id = {r["id"]: r for r in runs_desc}
+    champ_run = None
+    try:
+        champs = build_champions(runs_desc) or {}
+        for row in champs.get("ppo") or []:
+            if len(row) >= 6 and row[5] in (1, 3):
+                champ_run = row[1]
+    except Exception:
+        champ_run = None
+
+    def _mix_of(run: dict) -> dict | None:
+        m = run.get("metrics") or {}
+        mix = (m.get("challenger") or {}).get("action_mix") \
+            or m.get("action_mix_last_window")
+        if not isinstance(mix, dict):
+            return None
+        out = {k: mix[k] for k in ("hold", "buy", "sell", "short")
+               if isinstance(mix.get(k), (int, float))}
+        return out or None
+
+    def _entry(run: dict, role: str) -> dict:
+        m = run.get("metrics") or {}
+        clock = _valid_test_clock((m.get("challenger") or {}).get("test_clock"))
+        source_run = run["id"] if clock else None
+        exam = "crowning exam" if role == "champion" else "grading exam"
+        if clock is None and role == "champion":
+            # Newest duel that re-graded this champion with a clock.
+            for duel in runs_desc:
+                if duel["kind"] != "ppo" or duel["id"] == run["id"]:
+                    continue
+                side = _valid_test_clock(
+                    ((duel.get("metrics") or {}).get("champion") or {})
+                    .get("test_clock"))
+                if side is not None:
+                    clock, source_run = side, duel["id"]
+                    exam = f"re-graded in run {duel['id']}'s duel"
+                    break
+        # Lab brains carry their design in the record (Kass's
+        # sell-closes-both arms, road-to-60 candidates); the models
+        # index names them by recipe era only, so the clock prefers
+        # the recorded arm/label when present.
+        lab_name = None
+        if m.get("sell_closes_both"):
+            lab_name = "Sell-closes-both"
+            if m.get("arm"):
+                lab_name += f" {m['arm']}"
+        elif m.get("label"):
+            lab_name = str(m["label"])
+        entry = {
+            "run": run["id"],
+            "name": lab_name or names.get(run["id"]),
+            "role": role,
+            "graded": run.get("ts"),
+            "promoted": 1 if run.get("promoted") else 0,
+            "exam": exam if clock else None,
+            "source_run": source_run,
+            "from": clock["from"] if clock else None,
+            "to": clock["to"] if clock else None,
+            "total": clock["total"] if clock else None,
+            "hours": clock["hours"] if clock else None,
+            "mix": _mix_of(run),
+        }
+        if clock is None:
+            entry["na"] = ("Per-hour test decisions weren't recorded "
+                           "for this exam yet.")
+        return entry
+
+    clocks: list[dict] = []
+    seen: set[int] = set()
+    if champ_run is not None and champ_run in by_id:
+        clocks.append(_entry(by_id[champ_run], "champion"))
+        seen.add(champ_run)
+    for run in runs_desc:
+        if len(clocks) >= TEST_CLOCK_MAX:
+            break
+        if run["kind"] != "ppo" or run["id"] < 16 or run["id"] in seen:
+            continue
+        clocks.append(_entry(run, "challenger"))
+        seen.add(run["id"])
+    return {"tz": "America/Detroit", "actions": TEST_CLOCK_ACTIONS,
+            "clocks": clocks}
+
+
 def build_audit(runs_desc: list[dict]) -> dict:
     """The Overfitting Auditor block (2026-10-26 research
     incorporation; design doc Part I): the trial ledger + a
@@ -5762,6 +5896,7 @@ if __name__ == "__main__":
         "fillctx": build_fillctx,
         "training": build_compact_training,
         "training_models": build_models_manifest,
+        "training_testclocks": build_training_testclocks,
         "gate": build_gate,
         "shadow": build_shadow_compact_trading,
         "shadow_ledger": build_shadow_ledger,

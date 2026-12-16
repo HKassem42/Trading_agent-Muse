@@ -10,7 +10,7 @@ the state branch:
     feeds/master/master.json
     feeds/master/botday.json
     feeds/training/snapshot.json, gate.json, models_manifest.json,
-    feeds/training/models_page_<i>.json
+    feeds/training/models_page_<i>.json, testclocks.json
     feeds/heartbeat.json
 
 Dashboards fetch these files client-side (raw.githubusercontent serves
@@ -80,6 +80,7 @@ FEED_SPECS: list[tuple[str, str, str]] = [
     ("training", "training", "snapshot.json"),
     ("gate", "training", "gate.json"),
     ("training_models", "training", "models_manifest.json"),
+    ("training_testclocks", "training", "testclocks.json"),
 ]
 
 FEED_GROUPS = ("book1", "book2", "book3", "book4", "book5", "master", "training")

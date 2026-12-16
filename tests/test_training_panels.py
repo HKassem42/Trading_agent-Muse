@@ -53,7 +53,7 @@ def test_recipe_panel_matches_code_constants_two_ways():
     src = (ROOT / "src" / "training" / "nightly.py").read_text()
     m = re.search(r"timesteps = (\d[\d_]*) if deep else (\d[\d_]*)", src)
     assert r["deep_steps"] == int(m.group(1).replace("_", "")) == 300_000
-    assert r["steps"] == int(m.group(2).replace("_", "")) == 60_000
+    assert r["steps"] == int(m.group(2).replace("_", "")) == 300_000  # Kass 2026-12-16: nightly = 300k
     assert r["warm"] == (1 if re.search(
         r"train_ppo\(\s*timesteps=timesteps, warm_start=True", src) else 0)
     assert r["warm"] == 1
