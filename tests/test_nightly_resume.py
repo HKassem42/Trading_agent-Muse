@@ -45,7 +45,7 @@ from features.technical_indicators import FEATURE_COLUMNS, add_features  # noqa:
 from models import ppo_train  # noqa: E402
 from training import nightly  # noqa: E402
 
-NIGHTLY_STEPS = 60_000   # nightly.py's non-deep PPO train length
+NIGHTLY_STEPS = 60_000   # test-scale train length (production nightly = 300k since 2026-12-16; chunking/resume behavior is length-independent)
 SIDECAR = "ppo_challenger_progress.json"
 CHALLENGER = "ppo_challenger.zip"
 CHAMPION = "ppo_champion.zip"
