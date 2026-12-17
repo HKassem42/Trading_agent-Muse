@@ -2842,13 +2842,13 @@ def _clause_bounded(text: str, limit: int = 200, *,
 
 
 def _pending_promotion(runs_desc: list[dict]) -> dict | None:
-    """The newest unresolved PENDING KASS APPROVAL record, or None
+    """The newest unresolved PENDING MUSE RULING record, or None
     (promotion lock, 2026-10-25). A run pends when its metrics carry
-    pending_approval: the challenger passed its gate but Kass has not
-    agreed to install it, so it was recorded, not crowned. A pending
-    record is resolved when a LATER run of the SAME kind is recorded
-    promoted (an install Kass approved out of band), or when Kass's
-    decision is recorded on the run itself (metrics.pending_decision,
+    pending_approval: the challenger passed its gate but Muse has
+    not yet ruled on the crown (delegated 2026-11-12), so it was
+    recorded, not crowned. A pending record is resolved when a
+    LATER run of the SAME kind is recorded promoted, or when the
+    ruling is recorded on the run itself (metrics.pending_decision,
     e.g. "declined" -- run 61, 2026-10-25); the pending flag itself
     stays in the registry as history either way. Kinds resolve
     independently -- a PPO install does not clear a stacker pending."""
@@ -2861,7 +2861,7 @@ def _pending_promotion(runs_desc: list[dict]) -> dict | None:
         if not m.get("pending_approval"):
             continue
         if m.get("pending_decision"):
-            continue  # Kass decided this one; decision is on the record
+            continue  # ruling recorded on the run; decided
         sup = newest_promoted.get(r["kind"])
         if sup is not None and sup > r["id"]:
             continue  # resolved by a later install of the same kind
@@ -2970,7 +2970,7 @@ def build_gate() -> dict:
                     "since": pj.get("since")}
     ch = s.get("champion") or {}
     # Promotion lock (2026-10-25): surface the newest unresolved
-    # PENDING KASS APPROVAL from the FULL registry (either kind --
+    # PENDING MUSE RULING from the FULL registry (either kind --
     # a stacker pending matters even though the duel is PPO), and
     # flag the duel itself when its challenger is the pending run.
     pending = _pending_promotion(_all_runs_desc())
