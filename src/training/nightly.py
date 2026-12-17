@@ -8,14 +8,16 @@
    PROMOTION LOCK below: grading no longer installs.
 5. Log the named run to the training registry.
 
-PROMOTION LOCK (Kass directive, 2026-10-25): no challenger -- PPO or
-stacker, nightly or weekly deep -- advances to champion or reaches
-the live trading dashboard without Kass's explicit agreement. A
-passing verdict is recorded as PENDING KASS APPROVAL (registry flag
-+ lab note) and the champion files are NOT touched; Kass wants the
-current champion tested further in live trading, undisturbed.
+PROMOTION LOCK (Kass directive, 2026-10-25; crowning delegated to
+Muse 2026-11-12, reaffirmed 2026-12-16): grading never installs by
+itself. A passing verdict is recorded as PENDING MUSE RULING
+(registry flag + lab note) and the champion files are NOT touched
+until Muse rules under the delegated standard (stacker: exam win +
+sane precision/WF anatomy; PPO: full gate) and records the ruling
+on the run (metrics.pending_decision). Crowning is Muse's call,
+never pending Kass approval; LIVE-SEAT changes remain Kass's.
 Installs happen only on a run with the lock lifted
-(TAM_PROMOTION_LOCK=0), which is Kass's approval made executable.
+(TAM_PROMOTION_LOCK=0) after a crown ruling.
 
 Usage: python -m src.training.nightly
 """
@@ -667,13 +669,13 @@ def _deep_mode() -> bool:
 
 
 def promotion_locked() -> bool:
-    """Kass's rule (2026-10-25): no challenger advances to champion
-    without his explicit agreement, so the install step of every
-    promotion verdict is held by default. A verdict that would
-    promote is recorded as PENDING KASS APPROVAL instead and the
-    champion files are not touched. The lock lifts only when
-    TAM_PROMOTION_LOCK=0 is set for a run -- Kass's approval made
-    executable, never a default."""
+    """Promotion lock (2026-10-25; crowning delegated to Muse
+    2026-11-12): the install step of every promotion verdict is
+    held by default. A verdict that would promote is recorded as
+    PENDING MUSE RULING and the champion files are not touched
+    until Muse rules and records it. The lock lifts only when
+    TAM_PROMOTION_LOCK=0 is set for a run after a crown ruling,
+    never a default. Live-seat changes remain Kass's call."""
     return os.environ.get("TAM_PROMOTION_LOCK", "1") != "0"
 
 
@@ -825,7 +827,7 @@ def main() -> None:
         # replacement tonight, so a bad promotion can be undone in one step.
         archive_champions(run_id)
         # Promotion lock (Kass, 2026-10-25): a winning challenger is held
-        # as PENDING KASS APPROVAL -- the verdict is graded and recorded
+        # as PENDING MUSE RULING -- the verdict is graded and recorded
         # exactly as before, but the champion files are NOT replaced and
         # the registry's promoted flag stays 0 until Kass agrees.
         # (`locked` is settled before the stacker block, in main.)
@@ -833,7 +835,7 @@ def main() -> None:
         stacker_install = stacker_promoted and not locked
         if stacker_pending:
             stacker_reason += (
-                " — WOULD PROMOTE: held as PENDING KASS APPROVAL under "
+                " — WOULD PROMOTE: held as PENDING MUSE RULING under "
                 "the promotion lock; champion kept")
         if stacker_install:
             (MODELS / "stacker_challenger.pkl").replace(champ_pkl)
@@ -887,7 +889,7 @@ def main() -> None:
             stacker_metrics["nightly_run_id"] = run_id
             stacker_metrics["champion_stacker_sha256"] = champ_stacker_sha
         log_run("stacker", stacker_metrics, stacker_install)
-        add_lab_note("Stacker duel — PENDING KASS APPROVAL"
+        add_lab_note("Stacker duel — PENDING MUSE RULING"
                      if stacker_pending else "Stacker duel", stacker_reason)
         print(f"stacker: challenger holdout acc={chall_acc:.4f} (wf {score['accuracy']:.4f}) "
               f"champion holdout acc={champ_acc:.4f} promoted={stacker_install} "
@@ -999,15 +1001,15 @@ def main() -> None:
               flush=True)
     # Promotion lock (Kass, 2026-10-25): the verdict installs ONLY with
     # the lock lifted. Locked, a passing challenger is recorded as
-    # PENDING KASS APPROVAL and the champion file is not touched --
+    # PENDING MUSE RULING and the champion file is not touched --
     # this also closes the no-champion bootstrap path, which is a
     # promotion like any other under Kass's rule.
     ppo_pending = ppo_verdict and locked
     ppo_promoted = ppo_verdict and not locked
     if ppo_pending:
-        ppo_reason += (" — WOULD PROMOTE: held as PENDING KASS APPROVAL "
+        ppo_reason += (" — WOULD PROMOTE: held as PENDING MUSE RULING "
                        "under the promotion lock; champion kept")
-        print("ppo: WOULD PROMOTE — held pending Kass approval "
+        print("ppo: WOULD PROMOTE — held pending Muse ruling "
               "(promotion lock)", flush=True)
     if ppo_promoted:
         challenger_path.replace(MODELS / "ppo_champion.zip")
@@ -1034,7 +1036,7 @@ def main() -> None:
                     "pending_approval": ppo_pending,
                     "reward_curve": reward_curve,
                     "telemetry": telemetry}, ppo_promoted)
-    add_lab_note("PPO promotion gate — PENDING KASS APPROVAL"
+    add_lab_note("PPO promotion gate — PENDING MUSE RULING"
                  if ppo_pending else "PPO promotion gate", ppo_reason)
     print("=== done ===", flush=True)
 

@@ -233,7 +233,7 @@ def test_lock_holds_winning_challengers(tmp_path, monkeypatch):
     assert stk["metrics"]["pending_approval"] is True
     assert ppo["metrics"]["pending_approval"] is True
     notes = (data / "lab_notes.json").read_text()
-    assert "PENDING KASS APPROVAL" in notes
+    assert "PENDING MUSE RULING" in notes
 
 
 def test_lock_failing_challengers_behave_as_before(tmp_path, monkeypatch):
