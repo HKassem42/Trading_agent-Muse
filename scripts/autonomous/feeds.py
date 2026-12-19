@@ -81,6 +81,7 @@ FEED_SPECS: list[tuple[str, str, str]] = [
     ("gate", "training", "gate.json"),
     ("training_models", "training", "models_manifest.json"),
     ("training_testclocks", "training", "testclocks.json"),
+    ("training_evidence", "training", "evidence.json"),
 ]
 
 FEED_GROUPS = ("book1", "book2", "book3", "book4", "book5", "master", "training")

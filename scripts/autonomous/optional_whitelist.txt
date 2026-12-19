@@ -2,3 +2,7 @@
 # ppo_train.py writes this resume sidecar only while a PPO train is in
 # flight, so it is legitimately absent most of the time.
 models/ppo_challenger_progress.json
+# Champion hourly vote export (nightly.export_champion_votes,
+# Claude round 3 feed extension 2026-12-18); absent until the
+# first retrain with the export writes it.
+data/champion_votes.json
