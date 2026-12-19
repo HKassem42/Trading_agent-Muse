@@ -1,0 +1,76 @@
+{
+ "as_of": null,
+ "status": "paper",
+ "desk": {
+  "book": 6,
+  "name": "Book #6 \u2014 6h trend + meta gate (provisional, shorts off)",
+  "color": "#14b8a6",
+  "variant": "A+meta-longonly",
+  "mode": "paper"
+ },
+ "btc_price": null,
+ "equity": 100000.0,
+ "cash": 100000.0,
+ "btc": 0.0,
+ "btc_value": null,
+ "position": null,
+ "entry_price": null,
+ "stop_price": null,
+ "stop_anchor": null,
+ "stop_trailing": null,
+ "unrealized_pct": null,
+ "day_pnl": null,
+ "day_reward": null,
+ "agent_stance": "PAPER",
+ "mode": "paper",
+ "variant": "A+meta-longonly",
+ "anchor": "2026-12-19T06:00:00",
+ "q": null,
+ "q_threshold": null,
+ "q_coverage": 0.12,
+ "last_decision": null,
+ "n_decisions": 0,
+ "n_candidates": 0,
+ "g1": {
+  "verdict": "FAILED",
+  "primary": "A+meta",
+  "median_path_expectancy_r": 0.247,
+  "paths_positive": "9/11",
+  "pbo": 0.111,
+  "dsr_approx": 0.74,
+  "dsr_gate": 0.95,
+  "dsr_exact_recorded": false,
+  "null_p": 0.267,
+  "auc": 0.467,
+  "note": "DSR leg failed; gate selection indistinguishable from shuffled labels. Kass seated provisional 2026-12-18 23:11 EST despite the fail.",
+  "source": "stage4-meta.md (2026-12-18)"
+ },
+ "trial_ledger": {
+  "count": null,
+  "max": 150
+ },
+ "proof": {
+  "forward_days": 0.0,
+  "provisional_crown_days": 45,
+  "closed_trades": 0,
+  "expectancy_r": null,
+  "total_r": null,
+  "luck_line_dsr": 0.95,
+  "dsr_approx": 0.74,
+  "note": "Forward proof starts only if Kass seats the book; shadow days do not count toward the 45."
+ },
+ "trade_stats": {
+  "n_trades": 0,
+  "win_rate": null,
+  "net_pnl": null,
+  "fees": null
+ },
+ "equity_curve": [
+  {
+   "t": "2026-12-19T06:00:00",
+   "equity": 100000.0
+  }
+ ],
+ "dd_now": 0.0,
+ "seat_hash": "bfbc220387523da9"
+}

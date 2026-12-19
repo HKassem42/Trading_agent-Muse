@@ -1,0 +1,179 @@
+{
+ "ts": null,
+ "desk": {
+  "book": 6,
+  "name": "Book #6 \u2014 6h trend + meta gate (provisional, shorts off)",
+  "color": "#14b8a6",
+  "variant": "A+meta-longonly",
+  "mode": "paper"
+ },
+ "p_up": null,
+ "q": null,
+ "threshold": null,
+ "side": null,
+ "verdict": null,
+ "f": [
+  [
+   "ha6_run",
+   "HA 6h run",
+   null,
+   null
+  ],
+  [
+   "ha6_body",
+   "HA 6h body",
+   null,
+   null
+  ],
+  [
+   "ha6_flips24",
+   "HA 6h flips (24)",
+   null,
+   null
+  ],
+  [
+   "ha1d_run",
+   "HA 1d run",
+   null,
+   null
+  ],
+  [
+   "ha1d_body",
+   "HA 1d body",
+   null,
+   null
+  ],
+  [
+   "ha1d_flips24",
+   "HA 1d flips (24)",
+   null,
+   null
+  ],
+  [
+   "ema24_dist_atr",
+   "EMA24 distance (ATR)",
+   null,
+   null
+  ],
+  [
+   "ema72_dist_atr",
+   "EMA72 distance (ATR)",
+   null,
+   null
+  ],
+  [
+   "ema168_dist_atr",
+   "EMA168 distance (ATR)",
+   null,
+   null
+  ],
+  [
+   "donchian72_pos",
+   "Donchian 72h position",
+   null,
+   null
+  ],
+  [
+   "er24",
+   "Efficiency 24h",
+   null,
+   null
+  ],
+  [
+   "er72",
+   "Efficiency 72h",
+   null,
+   null
+  ],
+  [
+   "ret1_volnorm",
+   "Return 1h (vol-norm)",
+   null,
+   null
+  ],
+  [
+   "ret4_volnorm",
+   "Return 4h (vol-norm)",
+   null,
+   null
+  ],
+  [
+   "ret24_volnorm",
+   "Return 24h (vol-norm)",
+   null,
+   null
+  ],
+  [
+   "ret72_volnorm",
+   "Return 72h (vol-norm)",
+   null,
+   null
+  ],
+  [
+   "rsi6h",
+   "RSI 6h",
+   null,
+   null
+  ],
+  [
+   "rsi1d",
+   "RSI 1d",
+   null,
+   null
+  ],
+  [
+   "rv24_pct",
+   "Realized vol 24h pct",
+   null,
+   null
+  ],
+  [
+   "rv168_pct",
+   "Realized vol 168h pct",
+   null,
+   null
+  ],
+  [
+   "rv_ratio",
+   "Vol ratio",
+   null,
+   null
+  ],
+  [
+   "atr_over_fee",
+   "ATR / fee",
+   null,
+   null
+  ],
+  [
+   "vol_z_how",
+   "Volume z (hour-of-week)",
+   null,
+   null
+  ],
+  [
+   "cal_sin",
+   "Calendar sin",
+   null,
+   null
+  ],
+  [
+   "cal_cos",
+   "Calendar cos",
+   null,
+   null
+  ],
+  [
+   "dvol_z",
+   "DVOL z (gated)",
+   null,
+   null
+  ],
+  [
+   "dvol_chg_24h",
+   "DVOL change 24h (gated)",
+   null,
+   null
+  ]
+ ]
+}
