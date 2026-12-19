@@ -1,9 +1,9 @@
 {
  "desk": {
   "book": 6,
-  "name": "Book #6 \u2014 6h trend + meta gate (provisional, shorts off)",
+  "name": "Book #6 \u2014 ungated base trend (provisional, long/flat)",
   "color": "#14b8a6",
-  "variant": "A+meta-longonly",
+  "variant": "ungated-base-longonly",
   "mode": "paper"
  },
  "ledger": [],
