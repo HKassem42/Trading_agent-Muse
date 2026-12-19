@@ -6,3 +6,8 @@ models/ppo_challenger_progress.json
 # Claude round 3 feed extension 2026-12-18); absent until the
 # first retrain with the export writes it.
 data/champion_votes.json
+# Book #6 (Kass 2026-12-18): provisional 6h trend+meta, crown-following.
+# Seat seeded on live-state; DB/state absent until first Actions run.
+models/book6_seat/
+data/paper_book6.db
+data/book6_state.json
