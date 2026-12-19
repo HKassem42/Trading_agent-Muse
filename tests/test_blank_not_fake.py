@@ -55,6 +55,11 @@ def test_champ_desk_block_empty_manifest_is_null_not_era1():
     assert d["driver"]["run"] is None and d["driver"]["label"] is None
     assert d["eyes"]["run"] is None and d["eyes"]["champion"] is None
     assert d["eyes"]["feature_set"] is None and d["eyes"]["label"] is None
+    # Locked policy is the documented default (Kass 2026-12-18),
+    # but no era/lock time is fabricated for an empty manifest.
+    assert d["seat_policy"] == "locked"
+    assert d["book_name"] == "Book #5 — Champions (Locked)"
+    assert d["locked_at"] is None
 
 
 def test_shadow_race_label_null_when_pairing_unknown():

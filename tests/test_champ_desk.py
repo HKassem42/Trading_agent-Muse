@@ -1,9 +1,11 @@
 """Book #5 (Champions desk) perimeter + engine tests.
 
 Pins: the champ seat files are byte copies of the LAB champion
-artifacts (the follows-the-crown sources); the manifest records
-Muse's Book #5 configuration (seat policy, the sitting pair,
-era-1 lineage); a tampered seat is refused; the eyes frame
+artifacts they were pinned from; the manifest records Muse's
+Book #5 configuration (LOCKED seat policy -- Era 3 final since
+Kass's order 2026-12-18, Book #6 follows the crown -- the
+seated pair, era-1 lineage on a fresh seed); a locked seat
+refuses re-pin; a tampered seat is refused; the eyes frame
 dispatches on the seated champion's own feature_set and fails
 loudly on anything else; the desk's write paths are disjoint
 from Books #1-#4; the engine refuses to run unseeded; a seeded
@@ -59,7 +61,11 @@ def test_champ_manifest_pins_the_book5_configuration(tmp_path):
                                     cfg.seat_dir)
     champs = live_champ.lab_champions()
     assert man["book"] == "Book #5"
-    assert man["seat_policy"] == "follows_the_crown"
+    assert man["seat_policy"] == "locked"
+    assert man["locked_at"] == "2026-12-18T20:51:00-05:00"
+    assert "lock book 5" in man["locked_by"]
+    assert "Book #6 follows the crown" in man["pinned"]
+    assert "do NOT re-pin" in man["pinned"]
     assert man["driver"]["run_id"] == champs["driver"]["run_id"]
     assert man["eyes"]["run_id"] == champs["eyes"]["run_id"]
     assert man["eyes"]["feature_set"] == champs["eyes"]["feature_set"]
@@ -175,6 +181,34 @@ def test_champ_engine_processes_each_candle_once(tmp_path,
     assert res2["processed"] == 0
 
 
+def test_locked_seat_refuses_repin_even_if_crowns_moved(tmp_path,
+                                                         monkeypatch):
+    # Kass's order 2026-12-18: Book #5 locked at Era 3; future
+    # crownings do NOT re-pin it (Book #6 follows the crown).
+    # A locked repin must not even consult the lab champions.
+    cfg = _tmp_cfg(tmp_path)
+    frames = {"cur": _frame(2400)}
+
+    def fetch(symbol, interval="1h", period="5d"):
+        return frames["cur"].copy()
+
+    live_champ.seed(cfg, fetch=fetch)
+    before = live_champ.load_manifest(cfg)
+    assert before["seat_policy"] == "locked"
+
+    def _boom():
+        raise AssertionError("locked repin consulted lab crowns")
+
+    monkeypatch.setattr(live_champ, "lab_champions", _boom)
+    out = live_champ.repin(cfg)
+    assert out["repinned"] is False and out["locked"] is True
+    assert out["driver_run"] == before["driver"]["run_id"]
+    assert out["eyes_run"] == before["eyes"]["run_id"]
+    after = live_champ.load_manifest(cfg)
+    assert after == before
+    live_champ.verify_seat(after, cfg.seat_dir)
+
+
 def test_repin_without_a_crown_change_is_a_verified_noop(tmp_path):
     cfg = _tmp_cfg(tmp_path)
     frames = {"cur": _frame(2400)}
@@ -184,7 +218,7 @@ def test_repin_without_a_crown_change_is_a_verified_noop(tmp_path):
 
     live_champ.seed(cfg, fetch=fetch)
     out = live_champ.repin(cfg)
-    assert out["repinned"] is False
+    assert out["repinned"] is False and out["locked"] is True
     man = live_champ.load_manifest(cfg)
     assert len(man["lineage"]) == 1
 
