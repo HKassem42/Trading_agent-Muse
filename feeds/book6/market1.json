@@ -1,7 +1,15 @@
 {
- "start": null,
+ "start": 1797660000,
  "step": 3600,
- "candles": [],
+ "candles": [
+  [
+   47012,
+   47170,
+   46837,
+   47026,
+   362
+  ]
+ ],
  "markers": [],
  "entry_price": null,
  "stop_price": null
