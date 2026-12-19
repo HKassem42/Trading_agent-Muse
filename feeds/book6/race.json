@@ -1,0 +1,38 @@
+{
+ "start": "2026-12-19T06:00:00",
+ "desk": {
+  "book": 6,
+  "name": "Book #6 \u2014 6h trend + meta gate (provisional, shorts off)",
+  "color": "#14b8a6",
+  "variant": "A+meta-longonly",
+  "mode": "paper"
+ },
+ "b6": {
+  "label": "Book #6 (shadow, flat seed)",
+  "eq": 100000.0,
+  "pnl": 0.0,
+  "pct": 0.0,
+  "curve": []
+ },
+ "placebo": {
+  "label": "Random-entry placebo (simulated, same exits/fees, seed 6)",
+  "eq": null,
+  "pnl": null,
+  "pct": null,
+  "curve": []
+ },
+ "champ": {
+  "label": "Book #5 Champions (Era 3, rebased)",
+  "eq": null,
+  "pnl": null,
+  "pct": null,
+  "curve": []
+ },
+ "bh": {
+  "label": "Buy & Hold BTC ($100k at anchor)",
+  "eq": null,
+  "pnl": null,
+  "pct": null,
+  "curve": []
+ }
+}

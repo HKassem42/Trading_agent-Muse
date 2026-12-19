@@ -1,7 +1,9 @@
 {
  "desk": "TradingAgent Live \u2014 Champions (Book #5)",
  "book": "Book #5",
- "seat_policy": "follows_the_crown",
+ "seat_policy": "locked",
+ "locked_at": "2026-12-18T20:51:00-05:00",
+ "locked_by": "Kass order 2026-12-18 20:51 EST: \"lock book 5 now and have book 6 the one that moves the champions when it needs to.\"",
  "driver": {
   "brain": "PPO",
   "run_id": 153,
@@ -67,6 +69,6 @@
    "eyes_champion": "Champion #14"
   }
  ],
- "pinned": "FOLLOWS THE CROWN: the seat holds pinned byte copies of the sitting lab champions and is re-pinned by Muse at each crowning (Kass delegated crowning to Muse 2026-11-12), carry-over style -- an open position rides through a re-pin. Between crowns the pinned copies are the truth and are hash-verified on every run; a mismatch is a loud failure, never a silent fallback.",
- "note": "Book #5: Muse's book. The sitting lab champions trade as a pair -- the PPO champion drives, the stacker champion's vote is its eyes -- under the production broker chassis exactly as graded. When a crown changes hands, the new champion takes this seat at the next re-pin and the lineage above grows an era."
+ "pinned": "LOCKED (Era 3 final, Kass's order 2026-12-18 20:51 EST): the seat holds pinned byte copies of driver run 153 + eyes run 152 (Champion #14) and future crownings do NOT re-pin Book #5 -- Book #6 follows the crown and moves when the champions change. The pinned copies are the truth and are hash-verified on every run; a mismatch is a loud failure, never a silent fallback.",
+ "note": "Book #5: Muse's book, LOCKED at Era 3. Driver run 153 + eyes run 152 trade as a pair -- the PPO drives, the stacker's vote is its eyes -- under the production broker chassis exactly as graded. When a crown changes hands, Book #6 takes the new champion; Book #5's lineage ends at Era 3."
 }

@@ -1,0 +1,22 @@
+{
+ "source": "coinbase BTC-USD 1h (api.exchange.coinbase.com)",
+ "fetched_at_utc": "2026-12-19T02:04:04.097871+00:00",
+ "bars": {
+  "rows": 100081,
+  "present": 100081,
+  "missing": 0,
+  "coverage": 1.0,
+  "first": "2015-07-20 00:00:00",
+  "last": "2026-12-19 00:00:00",
+  "largest_gap_h": 0,
+  "gap_runs": []
+ },
+ "dvol": {
+  "rows": 50304,
+  "first": "2021-03-24 00:00:00",
+  "last": "2026-12-19 00:00:00",
+  "missing_hours": 1
+ },
+ "lockbox_start": "2026-06-19 00:00:00",
+ "gap_policy": "gap hours are NaN + is_gap; never filled"
+}

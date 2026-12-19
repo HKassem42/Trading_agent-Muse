@@ -103,10 +103,10 @@ def test_master_identities_derive_from_manifests():
     assert b4["identity"]["gate_run"] is None
     desk5 = compact._champ_desk_block()
     assert b5["kind"] == "champ"
-    # RE-PINNED 2026-11-23 (run 153 crowning): Muse crowned the
-    # 2026-11-23 retrain's PPO winner run 153 as lab PPO champion
-    # and re-pinned Book #5's follows-the-crown seat (Era 3), so
-    # the Book #5 driver IS run 153; eyes are run 152 (Champion #14).
+    # RE-PINNED 2026-11-23 (run 153 crowning), then LOCKED at
+    # Era 3 (Kass's order 2026-12-18): Book #5's driver IS run
+    # 153 and eyes are run 152 (Champion #14) for good; future
+    # crownings move Book #6, never this seat.
     assert b5["identity"]["brain_run"] == desk5["driver"]["run"] == 153
     assert b5["identity"]["eyes_run"] == desk5["eyes"]["run"] == 152
     assert "Champion #14" in b5["identity"]["eyes_label"]
@@ -114,6 +114,8 @@ def test_master_identities_derive_from_manifests():
     assert b5["identity"]["indicators_n"] == desk5["eyes"]["n_features"] == 10
     assert b5["identity"]["gate_run"] is None
     assert b5["label"] == desk5["book_name"]
+    assert desk5["seat_policy"] == "locked"
+    assert desk5["book_name"] == "Book #5 — Champions (Locked · Era 3)"
     assert "vetoes" not in b1 and "vetoes" not in b4
     assert "vetoes" not in b5
     # Both gated books carry their veto rows (Book #3 since

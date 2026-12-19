@@ -1,0 +1,2164 @@
+[
+ {
+  "trial_id": 1,
+  "ts_utc": "2026-12-19T02:06:54.439357+00:00",
+  "description": "stage3 base rule-only full-dev",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01"
+  },
+  "config_hash": "2d80a87b58b965c0",
+  "metrics": {
+   "n_trades": 269,
+   "expectancy_r": 0.111020092577061,
+   "total_r": 29.864404903229406,
+   "win_rate": 0.41263940520446096,
+   "final_equity": 115113.8425190975
+  }
+ },
+ {
+  "trial_id": 2,
+  "ts_utc": "2026-12-19T02:10:18.767045+00:00",
+  "description": "stage3 CPCV 66 splits 11 paths (rule, no fit)",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28
+  },
+  "config_hash": "7f19b14747950a19",
+  "metrics": {
+   "median_expectancy_r": 0.1063552033452941,
+   "paths_positive": 11,
+   "path_expectancy_r": [
+    0.10635520334529423,
+    0.10635520334529368,
+    0.10635520334529376,
+    0.1063552033452942,
+    0.10635520334529411,
+    0.10635520334529396,
+    0.11102009257706094,
+    0.1063552033452941,
+    0.10635520334529384,
+    0.10635520334529418,
+    0.10635520334529405
+   ]
+  }
+ },
+ {
+  "trial_id": 3,
+  "ts_utc": "2026-12-19T02:11:36.841182+00:00",
+  "description": "stage3 expanding WF quarterly folds 2020Q1+",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01",
+   "sub_runs": 26
+  },
+  "config_hash": "83c86fde73e4148c",
+  "metrics": {
+   "pooled_expectancy_r": 0.023791559232542465,
+   "folds_positive": 14,
+   "n_folds": 26
+  }
+ },
+ {
+  "trial_id": 4,
+  "ts_utc": "2026-12-19T02:11:40.248749+00:00",
+  "description": "stage3 cost stress fee=0.002/side",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.002,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01"
+  },
+  "config_hash": "64ec21131043369c",
+  "metrics": {
+   "n_trades": 269,
+   "expectancy_r": 0.06438261161685888,
+   "total_r": 17.318922524935036
+  }
+ },
+ {
+  "trial_id": 5,
+  "ts_utc": "2026-12-19T02:11:43.725459+00:00",
+  "description": "stage3 cost stress fee=0.003/side",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.003,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01"
+  },
+  "config_hash": "d4f8f63ff9cbf80e",
+  "metrics": {
+   "n_trades": 269,
+   "expectancy_r": -0.028891109259662238,
+   "total_r": -7.771708390849142
+  }
+ },
+ {
+  "trial_id": 6,
+  "ts_utc": "2026-12-19T02:11:47.198988+00:00",
+  "description": "stage3 plateau donchian_hi-20%",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.74,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01"
+  },
+  "config_hash": "d46d7a29ce61c98a",
+  "metrics": {
+   "n_trades": 286,
+   "expectancy_r": 0.10120781332083642,
+   "total_r": 28.945434609759218
+  }
+ },
+ {
+  "trial_id": 7,
+  "ts_utc": "2026-12-19T02:11:50.697464+00:00",
+  "description": "stage3 plateau donchian_hi+20%",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8600000000000001,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01"
+  },
+  "config_hash": "f7f0682e94ee82ca",
+  "metrics": {
+   "n_trades": 247,
+   "expectancy_r": 0.05089498206488847,
+   "total_r": 12.571060570027452
+  }
+ },
+ {
+  "trial_id": 8,
+  "ts_utc": "2026-12-19T02:11:54.497409+00:00",
+  "description": "stage3 plateau er72_min-20%",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.24
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01"
+  },
+  "config_hash": "cdf885e6b944ba57",
+  "metrics": {
+   "n_trades": 456,
+   "expectancy_r": 0.08971795566387429,
+   "total_r": 40.91138778272668
+  }
+ },
+ {
+  "trial_id": 9,
+  "ts_utc": "2026-12-19T02:11:57.678012+00:00",
+  "description": "stage3 plateau er72_min+20%",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.36
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01"
+  },
+  "config_hash": "8a6b1b8c5e16ed97",
+  "metrics": {
+   "n_trades": 154,
+   "expectancy_r": 0.165130769627764,
+   "total_r": 25.430138522675655
+  }
+ },
+ {
+  "trial_id": 10,
+  "ts_utc": "2026-12-19T02:14:58.708189+00:00",
+  "description": "stage3 CSCV PBO base+neighbors x 12 groups",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01",
+   "sub_runs": 60,
+   "configs": [
+    "base",
+    "donchian_hi-20%",
+    "donchian_hi+20%",
+    "er72_min-20%",
+    "er72_min+20%"
+   ]
+  },
+  "config_hash": "e19de5620a2d4e11",
+  "metrics": {
+   "pbo": 0.6190476190476191
+  }
+ },
+ {
+  "trial_id": 11,
+  "ts_utc": "2026-12-19T02:28:42.600346+00:00",
+  "description": "stage3 random-entry placebo 200 draws",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "warmup_start": "2017-01-01",
+   "sub_runs": 200,
+   "seeds": [
+    0,
+    199
+   ]
+  },
+  "config_hash": "db8f158a690a593a",
+  "metrics": {
+   "p_value_expectancy": 0.004975124378109453,
+   "expectancy_r_mean": -0.09168158085814376
+  }
+ },
+ {
+  "trial_id": 12,
+  "ts_utc": "2026-12-19T02:33:02.716379+00:00",
+  "description": "stage4 candidate labels via candidate_trade (758)",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "label_horizon_days": 60
+  },
+  "config_hash": "a099c367863ab6e9",
+  "metrics": {
+   "n_candidates": 758,
+   "n_long": 460,
+   "n_short": 298,
+   "n_truncated_excluded_from_training": 0,
+   "candidate_win_rate": 0.39841688654353563,
+   "candidate_mean_r": 0.14420736694634587,
+   "long_win_rate": 0.3826086956521739,
+   "short_win_rate": 0.4228187919463087
+  }
+ },
+ {
+  "trial_id": 13,
+  "ts_utc": "2026-12-19T02:47:37.805406+00:00",
+  "description": "stage4 GBM inclusion check (inner OOF log-loss)",
+  "config": {
+   "rule": "include GBM iff improvement >= 0.002",
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "sub_runs": 12
+  },
+  "config_hash": "b31cf5b525448f1a",
+  "metrics": {
+   "oof_logloss_ridge_et": 0.7747202994279236,
+   "oof_logloss_with_gbm": 0.8594211235713345,
+   "improvement": -0.08470082414341085,
+   "gbm_included": false,
+   "models_used": [
+    "ridge",
+    "et"
+   ]
+  }
+ },
+ {
+  "trial_id": 14,
+  "ts_utc": "2026-12-19T02:55:44.440652+00:00",
+  "description": "stage4 CPCV nested A+meta 66 splits 11 paths",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28
+  },
+  "config_hash": "83919eedc2cfc120",
+  "metrics": {
+   "median_expectancy_r": null,
+   "paths_positive": 0,
+   "path_expectancy_r": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "oos_auc": 0.5191750636374198,
+   "pass_rate": 0.0
+  }
+ },
+ {
+  "trial_id": 15,
+  "ts_utc": "2026-12-19T02:55:44.442331+00:00",
+  "description": "stage4 CPCV A+meta-longonly (shorts-off trial)",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 66,
+   "shorts": "off (pre-declared rule, stage3 shorts -0.147R)"
+  },
+  "config_hash": "0dae99806db1645b",
+  "metrics": {
+   "median_expectancy_r": null,
+   "paths_positive": 0,
+   "path_expectancy_r": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ {
+  "trial_id": 16,
+  "ts_utc": "2026-12-19T02:55:47.839383+00:00",
+  "description": "stage4 A-longonly rule full-dev (shorts-off)",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "shorts": "off"
+  },
+  "config_hash": "13e3f9b896c1d826",
+  "metrics": {
+   "n_trades": 154,
+   "expectancy_r": 0.3039617002423435,
+   "total_r": 46.8101018373209
+  }
+ },
+ {
+  "trial_id": 17,
+  "ts_utc": "2026-12-19T03:01:04.736567+00:00",
+  "description": "stage4 GBM inclusion check v2 clip-fix (inner OOF log-loss)",
+  "config": {
+   "rule": "include GBM iff improvement >= 0.002",
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "sub_runs": 12
+  },
+  "config_hash": "b31cf5b525448f1a",
+  "metrics": {
+   "oof_logloss_ridge_et": 0.7745648624838941,
+   "oof_logloss_with_gbm": 0.8589663375161453,
+   "improvement": -0.08440147503225115,
+   "gbm_included": false,
+   "models_used": [
+    "ridge",
+    "et"
+   ]
+  }
+ },
+ {
+  "trial_id": 18,
+  "ts_utc": "2026-12-19T03:09:09.605330+00:00",
+  "description": "stage4 CPCV nested A+meta v2 clip-fix 66 splits 11 paths",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28
+  },
+  "config_hash": "83919eedc2cfc120",
+  "metrics": {
+   "median_expectancy_r": null,
+   "paths_positive": 0,
+   "path_expectancy_r": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "oos_auc": 0.5216955351544534,
+   "pass_rate": 0.0
+  }
+ },
+ {
+  "trial_id": 19,
+  "ts_utc": "2026-12-19T03:09:09.607763+00:00",
+  "description": "stage4 CPCV A+meta-longonly v2 clip-fix (shorts-off trial)",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 66,
+   "shorts": "off (pre-declared rule, stage3 shorts -0.147R)"
+  },
+  "config_hash": "0dae99806db1645b",
+  "metrics": {
+   "median_expectancy_r": null,
+   "paths_positive": 0,
+   "path_expectancy_r": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ {
+  "trial_id": 20,
+  "ts_utc": "2026-12-19T03:16:04.670766+00:00",
+  "description": "stage4 GBM inclusion check v3 weight-fix (inner OOF log-loss)",
+  "config": {
+   "rule": "include GBM iff improvement >= 0.002",
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "sub_runs": 12
+  },
+  "config_hash": "b31cf5b525448f1a",
+  "metrics": {
+   "oof_logloss_ridge_et": 0.7012360174899154,
+   "oof_logloss_with_gbm": 0.7147560680375558,
+   "improvement": -0.013520050547640383,
+   "gbm_included": false,
+   "models_used": [
+    "ridge",
+    "et"
+   ]
+  }
+ },
+ {
+  "trial_id": 21,
+  "ts_utc": "2026-12-19T03:21:20.390139+00:00",
+  "description": "stage4 CPCV nested A+meta v3 weight-fix 66 splits 11 paths",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28
+  },
+  "config_hash": "83919eedc2cfc120",
+  "metrics": {
+   "median_expectancy_r": 0.2469789953984756,
+   "paths_positive": 9,
+   "path_expectancy_r": [
+    0.24565516780758384,
+    0.3690435052938439,
+    0.4423714631505592,
+    0.26471057717642776,
+    -0.20107543935254182,
+    0.5396717595595718,
+    0.12976586965396397,
+    0.2491745880613771,
+    0.2469789953984756,
+    -0.17361430028399127,
+    0.032938558072355996
+   ],
+   "oos_auc": 0.46718598017950025,
+   "pass_rate": 0.09546653873830654
+  }
+ },
+ {
+  "trial_id": 22,
+  "ts_utc": "2026-12-19T03:21:20.392165+00:00",
+  "description": "stage4 CPCV A+meta-longonly v3 weight-fix (shorts-off trial)",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 66,
+   "shorts": "off (pre-declared rule, stage3 shorts -0.147R)"
+  },
+  "config_hash": "0dae99806db1645b",
+  "metrics": {
+   "median_expectancy_r": 0.4973879704695719,
+   "paths_positive": 9,
+   "path_expectancy_r": [
+    0.4454928300426444,
+    1.070578063870026,
+    1.2356504302080569,
+    0.4973879704695719,
+    -0.06339489942234604,
+    1.176855157682284,
+    0.19504389100882336,
+    1.298870553418192,
+    1.0561274254988409,
+    -0.010214031319092685,
+    0.046307962416157644
+   ]
+  }
+ },
+ {
+  "trial_id": 23,
+  "ts_utc": "2026-12-19T03:23:29.891692+00:00",
+  "description": "stage4 CSCV PBO distinct systems x 12 groups",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 72,
+   "configs": [
+    "A",
+    "A_longonly",
+    "A_meta",
+    "A_meta_longonly",
+    "A_meta_ridge",
+    "A_meta_et"
+   ]
+  },
+  "config_hash": "3c501a2a5d36e5b7",
+  "metrics": {
+   "pbo": 0.11147186147186147
+  }
+ },
+ {
+  "trial_id": 24,
+  "ts_utc": "2026-12-19T03:25:05.403551+00:00",
+  "description": "stage4 expanding WF quarterly A+meta refit",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 26
+  },
+  "config_hash": "edf37931c0e45355",
+  "metrics": {
+   "pooled_expectancy_r": 0.4312721245343678,
+   "pooled_n_trades": 31,
+   "folds_positive": 8
+  }
+ },
+ {
+  "trial_id": 25,
+  "ts_utc": "2026-12-19T03:25:08.433270+00:00",
+  "description": "stage4 A+meta path0 cost stress fee=0.002/side",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.002,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "path": 0
+  },
+  "config_hash": "45ca0a33abbed292",
+  "metrics": {
+   "n_trades": 45,
+   "expectancy_r": 0.19674428429404955,
+   "total_r": 8.85349279323223
+  }
+ },
+ {
+  "trial_id": 26,
+  "ts_utc": "2026-12-19T03:25:11.499654+00:00",
+  "description": "stage4 A+meta path0 cost stress fee=0.003/side",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.003,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "path": 0
+  },
+  "config_hash": "4e34514d8b5b5d58",
+  "metrics": {
+   "n_trades": 45,
+   "expectancy_r": 0.09892251726697976,
+   "total_r": 4.451513277014089
+  }
+ },
+ {
+  "trial_id": 27,
+  "ts_utc": "2026-12-19T03:25:21.006828+00:00",
+  "description": "stage4 A+meta plateau coverage/margin +-20% path0",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "sub_runs": 4,
+   "path": 0
+  },
+  "config_hash": "77c20649ff504934",
+  "metrics": {
+   "plateau_score": 1.0,
+   "coverage-20%": 0.17734533843092024,
+   "coverage+20%": 0.1503213260525192,
+   "margin-20%": 0.24565516780758515,
+   "margin+20%": 0.24704453325780792
+  }
+ },
+ {
+  "trial_id": 28,
+  "ts_utc": "2026-12-19T03:55:37.385862+00:00",
+  "description": "stage4 shuffled-label null 100x path0",
+  "config": {
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "meta": {
+    "models_base": [
+     "ridge",
+     "et"
+    ],
+    "seeds": 5,
+    "coverage": 0.12,
+    "margin": 0.04,
+    "features": "25 core + 2 gated + dvol_missing",
+    "calibration": "platt on purged inner OOF"
+   },
+   "models": [
+    "ridge",
+    "et"
+   ],
+   "sub_runs": 100,
+   "path": 0
+  },
+  "config_hash": "2ac6ef8a41ad6c0b",
+  "metrics": {
+   "p_value_expectancy": 0.26732673267326734,
+   "p_value_total_r": 0.24752475247524752,
+   "expectancy_r_mean": 0.09437745064286578
+  }
+ },
+ {
+  "trial_id": 29,
+  "ts_utc": "2026-12-19T04:40:14.245499+00:00",
+  "description": "challenger1 coverage 20% binary meta longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.2,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "margin": 0.04
+  },
+  "config_hash": "bc96fd60a45f0f75",
+  "metrics": {
+   "median_expectancy_r": 0.5273639306395441,
+   "mean_expectancy_r": 0.4049400346067482,
+   "paths_positive": 11,
+   "paired_paths_ge_champion": 4,
+   "path_expectancy_r": [
+    0.08156331597425437,
+    0.5994689451359935,
+    0.788574394040351,
+    0.5273639306395441,
+    0.039177205390949564,
+    0.575888589969425,
+    0.16558733797597636,
+    0.7956442477497582,
+    0.7389689265751963,
+    0.018546456435480932,
+    0.12355703078730103
+   ],
+   "path0_n_trades": 32,
+   "path0_total_r": 2.61002611117614,
+   "path0_expectancy_r": 0.08156331597425437,
+   "path0_from2021_expectancy_r": -0.301053819688118,
+   "turnover_per_month": 0.315210355987055,
+   "max_trade_share_of_total_r": 2.5392721396756706
+  }
+ },
+ {
+  "trial_id": 30,
+  "ts_utc": "2026-12-19T04:40:55.537467+00:00",
+  "description": "challenger1 coverage 30% binary meta longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.3,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "margin": 0.04
+  },
+  "config_hash": "2d082c3f49ce5522",
+  "metrics": {
+   "median_expectancy_r": 0.41407320016831106,
+   "mean_expectancy_r": 0.4441309202156726,
+   "paths_positive": 11,
+   "paired_paths_ge_champion": 4,
+   "path_expectancy_r": [
+    0.3007558695864968,
+    0.45480957640845426,
+    0.6573205770177013,
+    0.41407320016831106,
+    0.04872828153794546,
+    0.6999307347250001,
+    0.38556182024291064,
+    0.8064780232327514,
+    0.8045474810506619,
+    0.12036878914554533,
+    0.19286576925662072
+   ],
+   "path0_n_trades": 45,
+   "path0_total_r": 13.534014131392357,
+   "path0_expectancy_r": 0.3007558695864968,
+   "path0_from2021_expectancy_r": -0.08201229326505842,
+   "turnover_per_month": 0.44326456310679613,
+   "max_trade_share_of_total_r": 0.48969703471513726
+  }
+ },
+ {
+  "trial_id": 31,
+  "ts_utc": "2026-12-19T04:41:43.151442+00:00",
+  "description": "challenger1 coverage 40% binary meta longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.4,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "margin": 0.04
+  },
+  "config_hash": "d6a234bb4b7a7edc",
+  "metrics": {
+   "median_expectancy_r": 0.35300690576007243,
+   "mean_expectancy_r": 0.37699724351609487,
+   "paths_positive": 10,
+   "paired_paths_ge_champion": 4,
+   "path_expectancy_r": [
+    0.35300690576007243,
+    0.5262189449831811,
+    0.5632526589648634,
+    0.26465994375825563,
+    -0.03812561416109648,
+    0.8756041318216397,
+    0.29052963489009503,
+    0.47083936727623177,
+    0.633581827040798,
+    0.15061202662052914,
+    0.0567898517224741
+   ],
+   "path0_n_trades": 54,
+   "path0_total_r": 19.062372911043912,
+   "path0_expectancy_r": 0.35300690576007243,
+   "path0_from2021_expectancy_r": 0.11082148971799574,
+   "turnover_per_month": 0.5319174757281553,
+   "max_trade_share_of_total_r": 0.34767794224064713
+  }
+ },
+ {
+  "trial_id": 32,
+  "ts_utc": "2026-12-19T04:42:02.042958+00:00",
+  "description": "challenger1 partial take half at +2R seated meta longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.12,
+   "execution": "partial",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "partial_take_r": 2.0,
+   "partial_frac": 0.5
+  },
+  "config_hash": "c30f5573a6b0c177",
+  "metrics": {
+   "median_expectancy_r": 0.369852242798823,
+   "mean_expectancy_r": 0.4352355261303718,
+   "paths_positive": 8,
+   "paired_paths_ge_champion": 0,
+   "path_expectancy_r": [
+    0.2628286757738737,
+    0.8390788730920735,
+    0.9895843649903117,
+    0.369852242798823,
+    -0.1488076950175406,
+    0.738718751052873,
+    0.042757032391824046,
+    1.0255669395294207,
+    0.876753056661726,
+    -0.11421602039219862,
+    -0.09452543344709634
+   ],
+   "path0_n_trades": 18,
+   "path0_total_r": 4.730916163929726,
+   "path0_expectancy_r": 0.2628286757738737,
+   "path0_from2021_expectancy_r": -0.10936576053248906,
+   "turnover_per_month": 0.17730582524271843,
+   "max_trade_share_of_total_r": 0.895658081255897
+  }
+ },
+ {
+  "trial_id": 33,
+  "ts_utc": "2026-12-19T04:42:15.420350+00:00",
+  "description": "challenger1 candidate C pullback timing seated meta longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.12,
+   "execution": "timing",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "pullback_r": 0.25,
+   "pullback_bars": 6
+  },
+  "config_hash": "2a8d437ef4dfb5ad",
+  "metrics": {
+   "median_expectancy_r": 0.7550346155062838,
+   "mean_expectancy_r": 0.8712703743598134,
+   "paths_positive": 11,
+   "paired_paths_ge_champion": 10,
+   "path_expectancy_r": [
+    1.211190421826697,
+    1.4553016982501374,
+    1.6831651850217557,
+    0.7550346155062838,
+    0.3763657280869808,
+    0.016698629310050322,
+    0.2216309792506983,
+    1.7498738612961493,
+    1.4270886822132915,
+    0.4132400514121541,
+    0.27438426578374914
+   ],
+   "path0_n_trades": 8,
+   "path0_total_r": 9.689523374613575,
+   "path0_expectancy_r": 1.211190421826697,
+   "path0_from2021_expectancy_r": -0.372934472351899,
+   "turnover_per_month": 0.07880258899676375,
+   "max_trade_share_of_total_r": 0.7233803397298639
+  }
+ },
+ {
+  "trial_id": 34,
+  "ts_utc": "2026-12-19T04:45:12.299445+00:00",
+  "description": "challenger1 regression-on-R meta coverage 12% longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "regression",
+   "features": "X_base",
+   "coverage": 0.12,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "clip_r": [
+    -2.0,
+    4.0
+   ],
+   "hurdle_r": 0.05
+  },
+  "config_hash": "c6b384a7fc3587fd",
+  "metrics": {
+   "median_expectancy_r": 0.40174892804662016,
+   "mean_expectancy_r": 0.45060854287912283,
+   "paths_positive": 11,
+   "paired_paths_ge_champion": 4,
+   "path_expectancy_r": [
+    0.4157354516272397,
+    0.3973930214737841,
+    0.6867092797166398,
+    0.3826265687755074,
+    0.6063854104701487,
+    0.40174892804662016,
+    0.2888889225677623,
+    0.5228114300594069,
+    0.3787433757052718,
+    0.3371396171460508,
+    0.5385119660819198
+   ],
+   "path0_n_trades": 33,
+   "path0_total_r": 13.71926990369891,
+   "path0_expectancy_r": 0.4157354516272397,
+   "path0_from2021_expectancy_r": -0.40063132358153636,
+   "turnover_per_month": 0.32506067961165047,
+   "max_trade_share_of_total_r": 0.48308449607429266
+  }
+ },
+ {
+  "trial_id": 35,
+  "ts_utc": "2026-12-19T04:46:21.718141+00:00",
+  "description": "challenger1 regression-on-R meta coverage 30% longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "regression",
+   "features": "X_base",
+   "coverage": 0.3,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "clip_r": [
+    -2.0,
+    4.0
+   ],
+   "hurdle_r": 0.05
+  },
+  "config_hash": "e8f5f4bda5922ae6",
+  "metrics": {
+   "median_expectancy_r": 0.41371566513591423,
+   "mean_expectancy_r": 0.4297316742977156,
+   "paths_positive": 11,
+   "paired_paths_ge_champion": 4,
+   "path_expectancy_r": [
+    0.42600342067948094,
+    0.41371566513591423,
+    0.31540231873667074,
+    0.35050287363728516,
+    0.3993813386015266,
+    0.4106462023664104,
+    0.398644119287639,
+    0.4977016967901587,
+    0.45612761968351295,
+    0.6310698189110243,
+    0.427853343445249
+   ],
+   "path0_n_trades": 81,
+   "path0_total_r": 34.50627707503796,
+   "path0_expectancy_r": 0.42600342067948094,
+   "path0_from2021_expectancy_r": 0.18764265678761186,
+   "turnover_per_month": 0.7978762135922329,
+   "max_trade_share_of_total_r": 0.20534268945912965
+  }
+ },
+ {
+  "trial_id": 36,
+  "ts_utc": "2026-12-19T05:28:47.456239+00:00",
+  "description": "challenger1 orthogonal features binary meta 12% longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "binary",
+   "features": "X_orth",
+   "coverage": 0.12,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "orth_features": [
+    "side_ret1",
+    "side_ret4",
+    "side_rsi6h_c",
+    "side_rsi1d_c",
+    "rsi6h_extreme",
+    "sigma24_har",
+    "dvol_minus_rv168",
+    "cand_age_log",
+    "dist_since_prev",
+    "side_ha6_run"
+   ],
+   "margin": 0.04
+  },
+  "config_hash": "624b48831ac46c71",
+  "metrics": {
+   "median_expectancy_r": 0.7317846638533616,
+   "mean_expectancy_r": 0.8908809300109638,
+   "paths_positive": 11,
+   "paired_paths_ge_champion": 10,
+   "path_expectancy_r": [
+    0.7317846638533616,
+    1.2379637982028588,
+    1.8389416491874782,
+    0.5681836476378432,
+    0.7137909856618927,
+    0.8332009504953157,
+    0.35348614239240506,
+    1.7840476457007106,
+    1.138531776413771,
+    0.3898094709955705,
+    0.20994949957939218
+   ],
+   "path0_n_trades": 18,
+   "path0_total_r": 13.17212394936051,
+   "path0_expectancy_r": 0.7317846638533616,
+   "path0_from2021_expectancy_r": 0.2733733622373412,
+   "turnover_per_month": 0.17730582524271843,
+   "max_trade_share_of_total_r": 0.5031509431140272
+  }
+ },
+ {
+  "trial_id": 37,
+  "ts_utc": "2026-12-19T05:31:48.007348+00:00",
+  "description": "challenger1 orthogonal features regression meta 12% longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "meta_kind": "regression",
+   "features": "X_orth",
+   "coverage": 0.12,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "orth_features": [
+    "side_ret1",
+    "side_ret4",
+    "side_rsi6h_c",
+    "side_rsi1d_c",
+    "rsi6h_extreme",
+    "sigma24_har",
+    "dvol_minus_rv168",
+    "cand_age_log",
+    "dist_since_prev",
+    "side_ha6_run"
+   ],
+   "clip_r": [
+    -2.0,
+    4.0
+   ],
+   "hurdle_r": 0.05
+  },
+  "config_hash": "c49603fc40d544df",
+  "metrics": {
+   "median_expectancy_r": 0.4849105532972922,
+   "mean_expectancy_r": 0.4619946417448961,
+   "paths_positive": 11,
+   "paired_paths_ge_champion": 5,
+   "path_expectancy_r": [
+    0.5126882605723466,
+    0.34862479642287864,
+    0.44206651489573295,
+    0.3402426625763494,
+    0.5746249873796404,
+    0.6200101747079884,
+    0.212005585285952,
+    0.5630346445422564,
+    0.4849105532972922,
+    0.259660647711885,
+    0.7240722318015342
+   ],
+   "path0_n_trades": 24,
+   "path0_total_r": 12.304518253736319,
+   "path0_expectancy_r": 0.5126882605723466,
+   "path0_from2021_expectancy_r": -0.16407390705869168,
+   "turnover_per_month": 0.23640776699029126,
+   "max_trade_share_of_total_r": 0.5386286932382026
+  }
+ },
+ {
+  "trial_id": 38,
+  "ts_utc": "2026-12-19T05:49:12.257343+00:00",
+  "description": "challenger1 loosen er72 0.24 seated meta longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "er24",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.24
+   },
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.12,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "margin": 0.04,
+   "n_candidates": 1402
+  },
+  "config_hash": "d9c28e92fb33d9c1",
+  "metrics": {
+   "median_expectancy_r": 0.8093845880410574,
+   "mean_expectancy_r": 0.6747733675251527,
+   "paths_positive": 7,
+   "paired_paths_ge_champion": 6,
+   "path_expectancy_r": [
+    0.8093845880410574,
+    -1.1033970615348263,
+    2.7956721906751194,
+    -0.3341998533436911,
+    1.465008331958635,
+    -0.17861862381428015,
+    -0.3076130117916006,
+    0.4126402012512643,
+    1.1335632926478385,
+    1.634165495262343,
+    1.095901493424821
+   ],
+   "path0_n_trades": 8,
+   "path0_total_r": 6.475076704328459,
+   "path0_expectancy_r": 0.8093845880410574,
+   "path0_from2021_expectancy_r": 0.053316344635611745,
+   "turnover_per_month": 0.07880258899676375,
+   "max_trade_share_of_total_r": 1.023550282192829
+  }
+ },
+ {
+  "trial_id": 39,
+  "ts_utc": "2026-12-19T06:24:58.700758+00:00",
+  "description": "challenger1 loosen donch 0.74 seated meta longonly CPCV",
+  "config": {
+   "batch": "challenger1",
+   "pool": "donch74",
+   "rule": {
+    "donchian_hi": 0.74,
+    "er72_min": 0.3
+   },
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.12,
+   "execution": "seated",
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "margin": 0.04,
+   "n_candidates": 849
+  },
+  "config_hash": "32075266a9a2e279",
+  "metrics": {
+   "median_expectancy_r": 0.7014162010895361,
+   "mean_expectancy_r": 0.608239395237291,
+   "paths_positive": 11,
+   "paired_paths_ge_champion": 7,
+   "path_expectancy_r": [
+    1.0685986831440737,
+    1.0861020344706942,
+    0.9712360729632494,
+    0.7014162010895361,
+    0.13622992816695872,
+    0.26478505930635887,
+    0.9984535387775885,
+    0.7044862655718297,
+    0.19941018626012982,
+    0.3619703431278959,
+    0.19794503473188663
+   ],
+   "path0_n_trades": 18,
+   "path0_total_r": 19.234776296593328,
+   "path0_expectancy_r": 1.0685986831440737,
+   "path0_from2021_expectancy_r": 0.4566327671979235,
+   "turnover_per_month": 0.17730582524271843,
+   "max_trade_share_of_total_r": 0.3645943888665003
+  }
+ },
+ {
+  "trial_id": 40,
+  "ts_utc": "2026-12-19T08:21:12.096818+00:00",
+  "description": "batch2-longs ungated long pool er72>=0.30 CPCV",
+  "config": {
+   "batch": "batch2-longs",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "meta_kind": "none",
+   "execution": "ungated"
+  },
+  "config_hash": "3aa0e671777ed2df",
+  "metrics": {
+   "cpcv_median_expectancy_r": 0.2945909795956185,
+   "cpcv_mean_expectancy_r": 0.29544286329077524,
+   "cpcv_paths_positive": 11,
+   "cpcv_path_expectancy_r": [
+    0.2945909795956181,
+    0.29459097959561825,
+    0.2945909795956185,
+    0.2945909795956185,
+    0.2945909795956194,
+    0.2945909795956184,
+    0.3039617002423433,
+    0.294590979595618,
+    0.2945909795956184,
+    0.29459097959561853,
+    0.2945909795956187
+   ],
+   "path0_n_trades": 155,
+   "path0_total_r": 45.6616018373208,
+   "path0_expectancy_r": 0.2945909795956181,
+   "from2021_n": 95,
+   "from2021_total_r": 14.102425786565837,
+   "from2021_expectancy_r": 0.14844658722700882,
+   "turnover_per_month": 1.5268001618122977,
+   "max_trade_share_of_total_r": 0.1551765915495958,
+   "ex_top_trade_expectancy_r": 0.2504934422046142,
+   "posterior_p2021plus": 0.7142326733429533,
+   "posterior_pfull": 0.9360032533376363,
+   "bootstrap_vs_ungated_share_gt0": null,
+   "bootstrap_vs_ungated_total_diff_r": null
+  },
+  "note": "batch2; renumbered on append (ledger was 39, not 35 as converged doc assumed; cap 45 exceeded by count correction, 8 trials run)"
+ },
+ {
+  "trial_id": 41,
+  "ts_utc": "2026-12-19T08:21:12.097090+00:00",
+  "description": "batch2-longs ungated long pool er72>=0.24 CPCV",
+  "config": {
+   "batch": "batch2-longs",
+   "pool": "loose",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.24
+   },
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "meta_kind": "none",
+   "execution": "ungated"
+  },
+  "config_hash": "3454561717fbd3c9",
+  "metrics": {
+   "cpcv_median_expectancy_r": 0.1923333821398216,
+   "cpcv_mean_expectancy_r": 0.192786519477483,
+   "cpcv_paths_positive": 11,
+   "cpcv_path_expectancy_r": [
+    0.19233338213982196,
+    0.19233338213982154,
+    0.19233338213982143,
+    0.19233338213982182,
+    0.19233338213982207,
+    0.19233338213982157,
+    0.19731789285409598,
+    0.1923333821398214,
+    0.1923333821398216,
+    0.19233338213982148,
+    0.19233338213982198
+   ],
+   "path0_n_trades": 270,
+   "path0_total_r": 51.93001317775193,
+   "path0_expectancy_r": 0.19233338213982196,
+   "from2021_n": 163,
+   "from2021_total_r": -3.4123794452372627,
+   "from2021_expectancy_r": -0.020934843222314495,
+   "turnover_per_month": 2.6595873786407767,
+   "max_trade_share_of_total_r": 0.2787537523464423,
+   "ex_top_trade_expectancy_r": 0.13923541689610933,
+   "posterior_p2021plus": 0.4445863738503718,
+   "posterior_pfull": 0.9194062271526382,
+   "bootstrap_vs_ungated_share_gt0": 0.57525,
+   "bootstrap_vs_ungated_total_diff_r": 6.268411340431125
+  },
+  "note": "batch2; renumbered on append (ledger was 39, not 35 as converged doc assumed; cap 45 exceeded by count correction, 8 trials run)"
+ },
+ {
+  "trial_id": 42,
+  "ts_utc": "2026-12-19T08:21:12.097127+00:00",
+  "description": "batch2-longs regression meta loose pool sizing tilt 0.75-1.25x by predicted-R rank CPCV",
+  "config": {
+   "batch": "batch2-longs",
+   "pool": "loose",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.24
+   },
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "meta_kind": "regression",
+   "features": "X_base",
+   "execution": "sizing_tilt",
+   "tilt": "m=0.75+0.5*rank(pred vs split inner-OOF pred)",
+   "clip_r": [
+    -2.0,
+    4.0
+   ]
+  },
+  "config_hash": "b4fe092303edf667",
+  "metrics": {
+   "cpcv_median_expectancy_r": 0.23623391827427234,
+   "cpcv_mean_expectancy_r": 0.23566914485478033,
+   "cpcv_paths_positive": 11,
+   "cpcv_path_expectancy_r": [
+    0.22828254521941282,
+    0.2346809397746147,
+    0.23623391827427234,
+    0.23875414914336512,
+    0.23433233685496624,
+    0.23754551551251699,
+    0.22897810748664843,
+    0.23945665463136176,
+    0.23290548330236932,
+    0.24336379887651566,
+    0.23782714432654042
+   ],
+   "path0_n_trades": 270,
+   "path0_total_r": 61.63628720924146,
+   "path0_expectancy_r": 0.22828254521941282,
+   "from2021_n": 163,
+   "from2021_total_r": -1.5183388889944607,
+   "from2021_expectancy_r": -0.00931496250916847,
+   "turnover_per_month": 2.6595873786407767,
+   "max_trade_share_of_total_r": 0.2871908883219271,
+   "ex_top_trade_expectancy_r": 0.16332679231507066,
+   "posterior_p2021plus": 0.47435721232536937,
+   "posterior_pfull": 0.9314832396568185,
+   "bootstrap_vs_ungated_share_gt0": 0.98405,
+   "bootstrap_vs_ungated_total_diff_r": 9.706274031489537
+  },
+  "note": "batch2; renumbered on append (ledger was 39, not 35 as converged doc assumed; cap 45 exceeded by count correction, 8 trials run)"
+ },
+ {
+  "trial_id": 43,
+  "ts_utc": "2026-12-19T08:21:12.097160+00:00",
+  "description": "batch2-longs regression meta loose pool skip bottom 30% CPCV",
+  "config": {
+   "batch": "batch2-longs",
+   "pool": "loose",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.24
+   },
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "meta_kind": "regression",
+   "features": "X_base",
+   "execution": "skip_bottom_30pct",
+   "threshold": "pred > q30(split inner-OOF pred)",
+   "clip_r": [
+    -2.0,
+    4.0
+   ]
+  },
+  "config_hash": "b31126fdaf7fab63",
+  "metrics": {
+   "cpcv_median_expectancy_r": 0.24813448033461147,
+   "cpcv_mean_expectancy_r": 0.24806839707380518,
+   "cpcv_paths_positive": 11,
+   "cpcv_path_expectancy_r": [
+    0.22705508263488286,
+    0.22553948620085476,
+    0.25263107841351146,
+    0.26212444193770235,
+    0.24050079859815016,
+    0.24813448033461147,
+    0.23153678910951708,
+    0.2650856632738077,
+    0.20838417500629575,
+    0.2802048436070803,
+    0.28755552869544376
+   ],
+   "path0_n_trades": 229,
+   "path0_total_r": 51.99561392338818,
+   "path0_expectancy_r": 0.22705508263488286,
+   "from2021_n": 129,
+   "from2021_total_r": -3.7048292106101908,
+   "from2021_expectancy_r": -0.02871960628379993,
+   "turnover_per_month": 2.255724110032362,
+   "max_trade_share_of_total_r": 0.2784020601050588,
+   "ex_top_trade_expectancy_r": 0.16456108723986693,
+   "posterior_p2021plus": 0.43636050655655617,
+   "posterior_pfull": 0.9223034671487313,
+   "bootstrap_vs_ungated_share_gt0": 0.52945,
+   "bootstrap_vs_ungated_total_diff_r": 0.06560074563625484
+  },
+  "note": "batch2; renumbered on append (ledger was 39, not 35 as converged doc assumed; cap 45 exceeded by count correction, 8 trials run)"
+ },
+ {
+  "trial_id": 44,
+  "ts_utc": "2026-12-19T08:21:12.097188+00:00",
+  "description": "batch2-longs pullback timing loose pool ungated CPCV",
+  "config": {
+   "batch": "batch2-longs",
+   "pool": "loose",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.24
+   },
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "meta_kind": "none",
+   "execution": "timing",
+   "pullback_r": 0.25,
+   "pullback_bars": 6
+  },
+  "config_hash": "f59df77fece7066f",
+  "metrics": {
+   "cpcv_median_expectancy_r": 0.13449934215876855,
+   "cpcv_mean_expectancy_r": 0.13449934215876863,
+   "cpcv_paths_positive": 11,
+   "cpcv_path_expectancy_r": [
+    0.13449934215876846,
+    0.13449934215876813,
+    0.13449934215876896,
+    0.13449934215876855,
+    0.13449934215876924,
+    0.1344993421587686,
+    0.13449934215876866,
+    0.134499342158769,
+    0.1344993421587683,
+    0.13449934215876855,
+    0.13449934215876852
+   ],
+   "path0_n_trades": 211,
+   "path0_total_r": 28.379361195500145,
+   "path0_expectancy_r": 0.13449934215876846,
+   "from2021_n": 128,
+   "from2021_total_r": -6.867075746289486,
+   "from2021_expectancy_r": -0.05364902926788661,
+   "turnover_per_month": 2.078418284789644,
+   "max_trade_share_of_total_r": 0.2565995920386673,
+   "ex_top_trade_expectancy_r": 0.10046299376388965,
+   "posterior_p2021plus": 0.38055700986618957,
+   "posterior_pfull": 0.8184447849736382,
+   "bootstrap_vs_ungated_share_gt0": 0.1837,
+   "bootstrap_vs_ungated_total_diff_r": -23.55065198225178
+  },
+  "note": "batch2; renumbered on append (ledger was 39, not 35 as converged doc assumed; cap 45 exceeded by count correction, 8 trials run)"
+ },
+ {
+  "trial_id": 45,
+  "ts_utc": "2026-12-19T08:21:12.097298+00:00",
+  "description": "batch2-longs bull-gated longs close>200dSMA ungated base CPCV",
+  "config": {
+   "batch": "batch2-longs",
+   "pool": "base",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "longonly": true,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28,
+   "meta_kind": "none",
+   "execution": "bull_gate",
+   "bull_gate": "aux_close > mean(4800 hourly closes ending T-1h)"
+  },
+  "config_hash": "ce103bea8465bf1f",
+  "metrics": {
+   "cpcv_median_expectancy_r": 0.23755204484179487,
+   "cpcv_mean_expectancy_r": 0.23869754239951532,
+   "cpcv_paths_positive": 11,
+   "cpcv_path_expectancy_r": [
+    0.237552044841795,
+    0.23755204484179476,
+    0.23755204484179418,
+    0.23755204484179432,
+    0.23755204484179515,
+    0.23755204484179554,
+    0.25015251797672045,
+    0.2375520448417947,
+    0.23755204484179454,
+    0.237552044841795,
+    0.23755204484179487
+   ],
+   "path0_n_trades": 111,
+   "path0_total_r": 26.368276977439248,
+   "path0_expectancy_r": 0.237552044841795,
+   "from2021_n": 74,
+   "from2021_total_r": 6.726993941203205,
+   "from2021_expectancy_r": 0.09090532352977304,
+   "turnover_per_month": 1.093385922330097,
+   "max_trade_share_of_total_r": 0.23657932591363423,
+   "ex_top_trade_expectancy_r": 0.1830007980419334,
+   "posterior_p2021plus": 0.6304427169492395,
+   "posterior_pfull": 0.8559943736374528,
+   "bootstrap_vs_ungated_share_gt0": 0.04755,
+   "bootstrap_vs_ungated_total_diff_r": -19.293324859881558
+  },
+  "note": "batch2; renumbered on append (ledger was 39, not 35 as converged doc assumed; cap 45 exceeded by count correction, 8 trials run)"
+ },
+ {
+  "trial_id": 46,
+  "ts_utc": "2026-12-19T07:09:52.078881+00:00",
+  "description": "batch2 shorts ladder S0 bear-gated shadow sleeve",
+  "config": {
+   "batch": "batch2-shorts",
+   "step": "S0",
+   "shadow_only": true,
+   "gate": "close<200dSMA & SMA falling 30d",
+   "fee_hurdle_atr24_over_0.30pct_min": 4,
+   "size_frac": 0.5,
+   "max_exposure": 0.375,
+   "pyramid_levels_r": [
+    1.0
+   ],
+   "er72_min": 0.3,
+   "donchian_max": 0.2,
+   "sell_the_bounce": false,
+   "stale_hours": 96,
+   "trail": "2.0xATR14(1h) seated",
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00"
+  },
+  "config_hash": "c06f5eab6c5e7576",
+  "metrics": {
+   "candidates_passed": 45,
+   "n": 21,
+   "total_r_full": 0.31131648968001907,
+   "total_r_short": 0.6226329793600381,
+   "expectancy_r_full": 0.014824594746667575,
+   "expectancy_r_short": 0.02964918949333515,
+   "win_rate": 0.6190476190476191,
+   "paired_total_r_full_vs_prev": null,
+   "max_dd_r_short": -3.8511879229955834,
+   "expectancy_r_short_after_carry": 0.02298929765417192
+  },
+  "note": "batch2; renumbered on append (ledger was 39, not 35 as converged doc assumed; cap 45 exceeded by count correction, 8 trials run)"
+ },
+ {
+  "trial_id": 47,
+  "ts_utc": "2026-12-19T07:09:52.146901+00:00",
+  "description": "batch2 shorts ladder S1 bear-gated shadow sleeve",
+  "config": {
+   "batch": "batch2-shorts",
+   "step": "S1",
+   "shadow_only": true,
+   "gate": "close<200dSMA & SMA falling 30d",
+   "fee_hurdle_atr24_over_0.30pct_min": 4,
+   "size_frac": 0.5,
+   "max_exposure": 0.375,
+   "pyramid_levels_r": [
+    1.0
+   ],
+   "er72_min": 0.45,
+   "donchian_max": 0.14,
+   "sell_the_bounce": false,
+   "stale_hours": 96,
+   "trail": "2.0xATR14(1h) seated",
+   "fee": 0.0015,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00"
+  },
+  "config_hash": "ea52f79a3a8d27f6",
+  "metrics": {
+   "candidates_passed": 6,
+   "n": 5,
+   "total_r_full": -0.03907357161209202,
+   "total_r_short": -0.07814714322418403,
+   "expectancy_r_full": -0.007814714322418403,
+   "expectancy_r_short": -0.015629428644836806,
+   "win_rate": 0.4,
+   "paired_total_r_full_vs_prev": -0.3503900612921111,
+   "max_dd_r_short": -2.42055230881002,
+   "expectancy_r_short_after_carry": -0.020381843946185852
+  },
+  "note": "batch2; renumbered on append (ledger was 39, not 35 as converged doc assumed; cap 45 exceeded by count correction, 8 trials run)"
+ },
+ {
+  "trial_id": 48,
+  "ts_utc": "2026-12-19T10:57:32.020483+00:00",
+  "description": "challenger1 shuffled-label null 100x path0 coverage20",
+  "config": {
+   "batch": "challenger1",
+   "challenger": "coverage20",
+   "pool": "base",
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.2,
+   "execution": "seated",
+   "sub_runs": 100,
+   "path": 0,
+   "longonly": true,
+   "lockbox_start": "2026-06-19 00:00:00"
+  },
+  "config_hash": "9e2ed04b1d7be830",
+  "metrics": {
+   "p_value_expectancy": 0.8118811881188119,
+   "p_value_total_r": 0.8217821782178217,
+   "expectancy_r_mean": 0.3048719023901402,
+   "observed_path0_expectancy_r": 0.08156331597425437
+  }
+ },
+ {
+  "trial_id": 49,
+  "ts_utc": "2026-12-19T10:59:40.739806+00:00",
+  "description": "challenger1 shuffled-label null 100x path0 pullback_timing",
+  "config": {
+   "batch": "challenger1",
+   "challenger": "pullback_timing",
+   "pool": "base",
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.12,
+   "execution": "timing",
+   "sub_runs": 100,
+   "path": 0,
+   "longonly": true,
+   "lockbox_start": "2026-06-19 00:00:00"
+  },
+  "config_hash": "06d0d1006d0daf6d",
+  "metrics": {
+   "p_value_expectancy": 0.019801980198019802,
+   "p_value_total_r": 0.0297029702970297,
+   "expectancy_r_mean": 0.047452581449467186,
+   "observed_path0_expectancy_r": 1.211190421826697
+  }
+ }
+]

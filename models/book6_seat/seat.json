@@ -1,0 +1,90 @@
+{
+ "book": 6,
+ "name": "Book #6 \u2014 6h trend + meta gate (provisional, shorts off)",
+ "color": "#14b8a6",
+ "variant": "A+meta-longonly",
+ "mode": "paper",
+ "initial_equity": 100000.0,
+ "decision_hours_utc": [
+  0,
+  6,
+  12,
+  18
+ ],
+ "rule": {
+  "donchian_hi": 0.8,
+  "er72_min": 0.3
+ },
+ "meta": {
+  "model_file": "meta_gate.pkl",
+  "model_sha256": "2db5e990e04912cba18773a5b0ff55506841dac0f130703fb5cd3e0ef7a832e7",
+  "threshold": 0.4254315173397195,
+  "p_break": 0.33968655225120703,
+  "q_quantile_88": 0.4254315173397195,
+  "coverage": 0.12,
+  "margin": 0.04,
+  "models": [
+   "ridge",
+   "et"
+  ],
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "n_train_candidates": 758,
+  "train_win_rate": 0.39841688654353563,
+  "oof_auc": 0.5003049843150924,
+  "train_span": [
+   "2018-01-01 00:00:00",
+   "2026-06-18 18:00:00"
+  ],
+  "lockbox_start": "2026-06-19 00:00:00",
+  "note": "Final gate trained on full pre-lockbox dev set per stage-4 spec; Platt on purged inner OOF."
+ },
+ "config": {
+  "fee": 0.0015,
+  "risk_per_r": 0.005,
+  "r_floor": 0.02,
+  "max_exposure": 0.75
+ },
+ "g1": {
+  "verdict": "FAILED",
+  "primary": "A+meta",
+  "median_path_expectancy_r": 0.247,
+  "paths_positive": "9/11",
+  "pbo": 0.111,
+  "dsr_approx": 0.74,
+  "dsr_gate": 0.95,
+  "dsr_exact_recorded": false,
+  "null_p": 0.267,
+  "auc": 0.467,
+  "note": "DSR leg failed; gate selection indistinguishable from shuffled labels. Kass seated provisional 2026-12-18 23:11 EST despite the fail.",
+  "source": "stage4-meta.md (2026-12-18)"
+ },
+ "seat_policy": {
+  "policy": "crown_follower",
+  "rule": "Crown-following book (Kass 2026-12-18): seat re-pins on a recorded crowning ruling; never auto-follows a nightly challenger. Provisional seat by Kass ruling despite G1 fail; 45 forward days beating placebo = provisional crown proof. Book #5 stays locked on Era 3 (driver 153 + eyes 152).",
+  "provisional_crown_rule": "45 forward days beating the random-entry placebo (design v2.1), only if Kass seats it."
+ },
+ "trial_ledger_max": 150,
+ "placebo": {
+  "seed": 6,
+  "candidate_rate": 0.06130702038175348,
+  "long_share": 0.6068601583113457
+ },
+ "seat_hash": "bfbc220387523da91b456a267dcf0b11971945744537dba4830519e01f8fe425",
+ "anchor": "2026-12-19T06:00:00",
+ "status": "provisional-by-Kass-ruling",
+ "seated": {
+  "by": "Kass ruling",
+  "at": "2026-12-18T23:11:38-05:00",
+  "note": "Seated provisional despite G1 FAIL (DSR ~0.74 < 0.95); proof meter/luck line stay honest. Book #6 is the crown-following book; Book #5 locked Era 3."
+ },
+ "shorts": {
+  "enabled": false,
+  "rule": "pre-declared: CPCV short expectancy -0.147R <= 0 -> shorts OFF in v1"
+ }
+}
