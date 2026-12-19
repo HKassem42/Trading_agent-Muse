@@ -2356,6 +2356,8 @@ def build_training_evidence(runs_desc: list[dict] | None = None) -> dict:
         funnel[kind]["passed"] = 0
     for r in runs_desc:  # newest first
         m = r.get("metrics") or {}
+        if not isinstance(m, dict):
+            m = {}
         kind = r.get("kind")
         if kind in funnel and not m.get("family"):
             stage = m.get("failed_stage")

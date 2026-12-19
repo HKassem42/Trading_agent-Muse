@@ -242,3 +242,14 @@ def test_evidence_feed_drops_malformed_rows(tmp_path, monkeypatch):
     runs = [_run(5, "stacker", bad)]
     feed = compact.build_training_evidence(runs)
     assert feed["duels"] == [] or feed["duels"][0]["paired"] is None
+
+
+def test_evidence_feed_survives_non_dict_metrics(tmp_path, monkeypatch):
+    monkeypatch.setattr(compact, "ROOT", tmp_path)
+    runs = [_run(1, "stacker", "double-encoded"),
+            _run(2, "ppo", ["x"]),
+            _run(3, "stacker", 5)]
+    feed = compact.build_training_evidence(runs)
+    assert feed["duels"] == []
+    assert feed["funnel"]["stacker"]["unclassified"] == 2
+    assert feed["funnel"]["ppo"]["unclassified"] == 1
