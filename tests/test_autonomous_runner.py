@@ -38,7 +38,7 @@ feeds = _load("feeds")
 run_engine = _load("run_engine")
 run_retrain = _load("run_retrain")
 
-# The 43 feeds dispatched through compact.py's `builders` dict (the 44th
+# The 44 feeds dispatched through compact.py's `builders` dict (the 45th
 # CLI name, training_models_page, is generated dynamically from the
 # manifest and covered separately).
 EXPECTED_COMPACT_FEEDS = {
@@ -52,6 +52,7 @@ EXPECTED_COMPACT_FEEDS = {
     "champ", "champ_ledger", "champ_market0", "champ_market1",
     "champ_vision0", "champ_vision1", "champ_indicators", "champ_race",
     "master", "master_botday", "training", "gate", "training_models",
+    "training_testclocks", "training_evidence",
 }
 
 

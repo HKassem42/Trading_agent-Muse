@@ -2263,6 +2263,149 @@ def build_compact_training() -> dict:
     }
 
 
+# Evidence feed (Claude round 3 feed extension, Kass approved
+# 2026-12-17; safer route 2026-12-18): feeds/training/evidence.json
+# -- paired McNemar counts + confidence-bin ledgers + champion
+# re-score series + failed_stage funnel + champion hourly vote
+# export. Additive file; no existing desk fetches it yet, so no
+# desk can break. Bounded by construction: newest
+# EVIDENCE_DUEL_CAP stacker duels with recorded evidence, newest
+# EVIDENCE_RESCORE_CAP re-scores, newest CHAMP_VOTES_CAP vote rows.
+# Everything is read from records the grader wrote (registry
+# metrics.evidence / metrics.failed_stage, data/champion_votes.json
+# written by nightly.export_champion_votes); malformed records are
+# dropped whole, absent data is null/empty -- never reconstructed,
+# never parsed from reason text. Historical runs without
+# failed_stage count as unclassified in the funnel.
+EVIDENCE_DUEL_CAP = 12
+EVIDENCE_RESCORE_CAP = 60
+CHAMP_VOTES_CAP = 6000
+_FAILED_STAGES = ("exam", "precision", "walk_forward", "windows",
+                  "floor", "promoted")
+
+
+def _valid_paired(raw) -> dict | None:
+    if not isinstance(raw, dict):
+        return None
+    b, c, n = raw.get("b"), raw.get("c"), raw.get("n")
+    if not all(isinstance(v, int) and not isinstance(v, bool)
+               for v in (b, c, n)):
+        return None
+    if n <= 0 or b < 0 or c < 0 or b + c > n:
+        return None
+    return {"b": b, "c": c, "n": n,
+            "margin": round((b - c) / n, 4)}
+
+
+def _valid_bins(raw) -> list | None:
+    if not isinstance(raw, list) or len(raw) != 10:
+        return None
+    out = []
+    for row in raw:
+        if (not isinstance(row, list) or len(row) != 3
+                or any(not isinstance(v, int) or isinstance(v, bool)
+                       or v < 0 for v in row)
+                or row[1] > row[0] or row[2] > row[0]):
+            return None
+        out.append([int(v) for v in row])
+    return out
+
+
+def _champ_votes_block() -> dict | None:
+    """data/champion_votes.json as written by the nightly export,
+    served only while it still describes the reigning champion
+    (run id matches models/stacker_champion.json) -- a former
+    champion's votes disappear rather than going stale."""
+    try:
+        meta = json.loads(
+            (ROOT / "models" / "stacker_champion.json").read_text())
+        payload = json.loads(
+            (ROOT / "data" / "champion_votes.json").read_text())
+        if payload.get("run") != meta.get("run_id"):
+            return None
+        rows = []
+        for row in payload.get("rows") or []:
+            if (isinstance(row, list) and len(row) == 3
+                    and isinstance(row[0], int)
+                    and isinstance(row[1], (int, float))
+                    and 0.0 <= row[1] <= 1.0
+                    and row[2] in (0, 1)):
+                rows.append([row[0], round(float(row[1]), 4),
+                             int(row[2])])
+        if not rows:
+            return None
+        rows = rows[-CHAMP_VOTES_CAP:]
+        return {"run": payload["run"], "sha": payload.get("sha"),
+                "crowned_at": payload.get("crowned_at"),
+                "exported_at": payload.get("exported_at"),
+                "n": len(rows), "from": rows[0][0],
+                "to": rows[-1][0], "rows": rows}
+    except Exception:
+        return None
+
+
+def build_training_evidence(runs_desc: list[dict] | None = None) -> dict:
+    if runs_desc is None:
+        runs_desc = _all_runs_desc()
+    duels: list[dict] = []
+    rescore: list[dict] = []
+    funnel = {kind: {stage: 0 for stage in _FAILED_STAGES}
+              for kind in ("stacker", "ppo")}
+    for kind in funnel:
+        funnel[kind]["unclassified"] = 0
+        funnel[kind]["passed"] = 0
+    for r in runs_desc:  # newest first
+        m = r.get("metrics") or {}
+        if not isinstance(m, dict):
+            m = {}
+        kind = r.get("kind")
+        if kind in funnel and not m.get("family"):
+            stage = m.get("failed_stage")
+            if stage in _FAILED_STAGES:
+                funnel[kind][stage] += 1
+            elif "failed_stage" in m and stage is None:
+                funnel[kind]["passed"] += 1
+            else:
+                funnel[kind]["unclassified"] += 1
+        if kind != "stacker":
+            continue
+        ev = m.get("evidence")
+        if not isinstance(ev, dict):
+            continue
+        paired = _valid_paired(ev.get("paired"))
+        if paired is not None and len(duels) < EVIDENCE_DUEL_CAP:
+            duels.append({
+                "i": r["id"], "t": r["ts"],
+                "paired": paired,
+                "bins_chall": _valid_bins(ev.get("bins_chall")),
+                "bins_champ": _valid_bins(ev.get("bins_champ")),
+                "exam": ev.get("exam") if isinstance(
+                    ev.get("exam"), dict) else None,
+                "failed_stage": m.get("failed_stage"),
+            })
+        rs = ev.get("champ_rescore")
+        if (isinstance(rs, dict)
+                and isinstance(rs.get("acc"), (int, float))
+                and isinstance(rs.get("n"), int)
+                and len(rescore) < EVIDENCE_RESCORE_CAP):
+            rescore.append({
+                "i": r["id"], "t": r["ts"], "run": rs.get("run"),
+                "acc": round(float(rs["acc"]), 4), "n": rs["n"],
+                "from": rs.get("from"), "to": rs.get("to"),
+            })
+    return {
+        "duels": duels,
+        "rescore": rescore,
+        "funnel": funnel,
+        "champ_votes": _champ_votes_block(),
+        # Per-run swept values: the nightly writer records no swept
+        # parameter per study run (study configs ride the models
+        # index cfg text only) -- null until the writer records
+        # them, never mined from name strings.
+        "swept": None,
+    }
+
+
 # Models-index pagination (2026-11-17 size fix): the Training
 # Lab's models index is Kass's complete record -- the full list
 # IS the point, so it is never sliced to a tail. Instead it ships
@@ -3077,11 +3220,11 @@ HA_RACE_B2_DB = DATA / "paper_shadow.db"
 HA_RACE_B1_DB = DATA / "paper.db"
 
 # Book #5 (Champions, 2026-11-12): Muse's book -- Kass's
-# full-freedom order. The sitting LAB champions trade as a pair
-# (PPO champion drives, stacker champion is the eyes); the seat
-# follows the crown via crowning-time re-pins (see
-# src/trading/live_champ.py). Its snapshot carries a "crown"
-# block (the pair's crowning records, the eyes' grading votes,
+# full-freedom order. Driver run 153 + eyes run 152 trade as a
+# pair; the seat is LOCKED at Era 3 (Kass's order 2026-12-18)
+# and future crownings do NOT re-pin it -- Book #6 follows the
+# crown (see src/trading/live_champ.py). Its snapshot carries
+# a "crown" block (the pair's crowning records, the eyes' grading votes,
 # the seat-era lineage, and the bar the next challenger must
 # beat) and a "decisions" tail (Book #5's own per-candle log) --
 # panels no other desk has, by Muse's design.
@@ -4631,9 +4774,14 @@ def _champ_desk_block(man: dict | None = None) -> dict:
     e_champ = eyes.get("champion")
     e_n = eyes.get("n_features")
     e_set = eyes.get("feature_set")
+    era = (man.get("lineage") or [{}])[-1].get("era")
     return {
         "book": "Book #5",
-        "book_name": "Book #5 — Champions (Follows the Crown)",
+        # Locked at Era 3 (Kass's order 2026-12-18); Book #6
+        # follows the crown. No era on record -> no era claimed.
+        "book_name": (f"Book #5 — Champions (Locked · Era {era})"
+                      if era is not None
+                      else "Book #5 — Champions (Locked)"),
         "desk": man.get("desk") or "TradingAgent Live — Champions (Book #5)",
         "driver": {"brain": d_brain, "run": d_run,
                    "label": (f"Driver: {d_brain} · Run {d_run} · "
@@ -4650,7 +4798,8 @@ def _champ_desk_block(man: dict | None = None) -> dict:
                            else None)},
         "started": man.get("started"),
         "starting_balance": man.get("starting_balance", 100000),
-        "seat_policy": man.get("seat_policy", "follows_the_crown"),
+        "seat_policy": man.get("seat_policy") or "locked",
+        "locked_at": man.get("locked_at"),
         "paper": 1,
     }
 
@@ -4682,10 +4831,11 @@ def _champ_eyes_votes(run_id) -> dict | None:
 
 
 def _champ_crown_block(man: dict) -> dict:
-    """The crown block (Muse's design for Book #5): who holds
-    the crowns this book trades, the records they won them with,
-    the seat-era lineage, and the bar the next challengers must
-    beat at the next retrain."""
+    """The crown block (Muse's design for Book #5): the locked
+    Era 3 pair this book trades, the records they won their
+    crowns with, the seat-era lineage (Era 3 final), and the
+    bar the next challengers must beat for the crown Book #6
+    follows."""
     g = man.get("grading_record") or {}
     eyes = man.get("eyes") or {}
     drv = man.get("driver") or {}
@@ -4711,14 +4861,17 @@ def _champ_crown_block(man: dict) -> dict:
             "wf": g.get("eyes_wf_acc"),
             "votes": _champ_eyes_votes(eyes.get("run_id")),
         },
-        # Feed bound (2026-11-17 size fix): the lineage grows one
-        # era per crowning (~119B/era, unbounded over years); the
-        # feed ships the newest 24 eras and the true total count.
+        # Feed bound (2026-11-17 size fix): the lineage grew one
+        # era per crowning (~119B/era); locked at Era 3 since
+        # 2026-12-18, so it no longer grows. The feed ships the
+        # newest 24 eras and the true total count.
         "lineage": (man.get("lineage") or [])[-24:],
         "lineage_total": len(man.get("lineage") or []),
         "era": (man.get("lineage") or [{}])[-1].get("era"),
         "bar": {
-            "note": "What the next challengers must beat",
+            "note": "What the next challengers must beat for the "
+                    "crown (Book #6 follows it; Book #5 locked "
+                    "at Era 3)",
             "stacker_acc": g.get("eyes_exam_acc"),
             "ppo": "Full gate pass: beat the champion's duel "
                    "aggregate, win at least 2 of 3 windows, and "
@@ -4757,8 +4910,8 @@ def _champ_drift_block(fetch=None) -> dict | None:
     windows and shape as the shadow block (live = last 168 closed
     hours; baseline = the 792-hour grading holdout ending at the
     newest grading), computed over the seated champion's own
-    frame via live_champ.eyes_frame, so the frame follows the
-    crown exactly like the seat does. {"worst": [[name, psi],
+    frame via live_champ.eyes_frame, so the frame is the locked
+    seat's own. {"worst": [[name, psi],
     ...], "bands": [stable, moderate, significant], "nb":
     no-baseline count, "n": features compared, "base_end"}.
     None on any failure -- the panel hides."""
@@ -5215,7 +5368,7 @@ def _master_vision_champ(fetch=None):
     part 0 eyes_rows) farthest from their neutral 0. The eyes
     frame is the seated stacker's own -- ha10 today, prod21
     squeezes read identically -- so one path serves every era
-    of the follows-the-crown seat."""
+    of the locked Era 3 seat."""
     v = build_champ_vision(0, fetch=fetch)
     rows = sorted(v.get("eyes_rows") or [], key=lambda r: -abs(r[2]))[:8]
     return v.get("p_up"), v.get("ts"), [
@@ -5897,6 +6050,7 @@ if __name__ == "__main__":
         "training": build_compact_training,
         "training_models": build_models_manifest,
         "training_testclocks": build_training_testclocks,
+        "training_evidence": build_training_evidence,
         "gate": build_gate,
         "shadow": build_shadow_compact_trading,
         "shadow_ledger": build_shadow_ledger,

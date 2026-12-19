@@ -5,19 +5,21 @@ Kass gave Muse full freedom over this book ("I want you to pick
 everything about book #5... You have FULL FREE ACCESS to however
 you want it to be and look and trade and rules"). Muse's picks:
 
-    Seat policy: FOLLOWS THE CROWN. This book always trades the
-    sitting LAB champions as a pair --
-        Driver: the lab PPO champion   (run 112 at launch)
-        Eyes:   the lab stacker champion (run 126, Champion #13,
-                ha10 frame, at launch)
-    The seat holds PINNED byte copies in models/champ_seat/ and
-    is re-pinned by Muse as part of each crowning (the crowning
-    Kass delegated to Muse on 2026-11-12), carry-over style: an
-    open position rides through a re-pin, exactly like Book #2's
-    eyes swaps. The manifest (data/champ_seat.json) records every
-    seat era. Between crowns the seat never drifts: the loop
-    verifies the pinned copies against the manifest on every run
-    and fails loudly on any mismatch -- never a fallback.
+    Seat policy: LOCKED at Era 3 (Kass's order 2026-12-18
+    20:51 EST: "lock book 5 now and have book 6 the one that
+    moves the champions when it needs to"). This book trades
+    driver PPO run 153 + eyes stacker run 152 (Champion #14,
+    ha10 frame) for good: future crownings do NOT re-pin
+    Book #5 -- Book #6 is the crown-follower that moves when
+    the champions change. History: the book launched
+    follows-the-crown (driver run 112 + eyes run 126,
+    Champion #13) and was re-pinned at each crowning through
+    Era 3 (2026-11-23); Era 3 is final. The seat holds PINNED
+    byte copies in models/champ_seat/; the manifest
+    (data/champ_seat.json) records every seat era. The seat
+    never drifts: the loop verifies the pinned copies against
+    the manifest on every run and fails loudly on any
+    mismatch -- never a fallback.
 
     Rules: the production broker chassis, exactly as the pair is
     graded in the lab (25% tranche, 75% exposure cap, 0.15% fees,
@@ -46,8 +48,10 @@ PERIMETER: this module WRITES only its own files:
     data/decisions/book5.jsonl  its decision log (via decision_log)
 It never opens another book's file for writing. It READS the lab
 champion files (models/stacker_champion.pkl/.json,
-models/ppo_champion.zip) only inside ensure_seat()/repin() --
-the crowning-time seat refresh -- never during a trading step.
+models/ppo_champion.zip) only inside ensure_seat() -- never
+during a trading step. repin() refuses outright while the
+seat policy is locked (Era 3 final, Kass's order 2026-12-18);
+the crown-following re-pin belongs to Book #6 now.
 
 The eyes' frame follows the SEATED stacker champion's own
 feature_set tag: "ha10" reads the Heikin-Ashi candle matrix;
@@ -59,7 +63,7 @@ book's driver is graded and traded with.
 
 Usage:
     python -m src.trading.live_champ --seed   # one-time launch
-    python -m src.trading.live_champ --repin  # crowning-time seat refresh
+    python -m src.trading.live_champ --repin  # refused: seat locked Era 3
     python -m src.trading.live_champ          # one loop step
 """
 
@@ -106,6 +110,15 @@ REGISTRY = DATA / "training.db"
 
 STARTING_BALANCE = 100_000.0
 DESK_NAME = "TradingAgent Live — Champions (Book #5)"
+
+# Seat lock (Kass's order 2026-12-18 20:51 EST): Book #5 is
+# LOCKED at Era 3 (driver run 153 + eyes run 152); future
+# crownings do NOT re-pin it -- Book #6 follows the crown.
+SEAT_POLICY = "locked"
+LOCKED_AT = "2026-12-18T20:51:00-05:00"
+LOCKED_BY = ("Kass order 2026-12-18 20:51 EST: \"lock book 5 "
+             "now and have book 6 the one that moves the "
+             "champions when it needs to.\"")
 
 # Decision timing for this book only (see the module docstring).
 # "open" (Kass's order, 2026-11-13): decisions fired at each
@@ -203,8 +216,9 @@ def ensure_seat(seat_dir: Path = SEAT_DIR) -> None:
 def build_manifest(started: str, seat_dir: Path = SEAT_DIR,
                    lineage: list | None = None) -> dict:
     """The champ seat ledger (data/champ_seat.json): the pinned
-    pair, hash-pinned, with the follows-the-crown doctrine and
-    the full seat-era lineage."""
+    pair, hash-pinned, with the locked-seat doctrine (Era 3
+    final; Book #6 follows the crown) and the full seat-era
+    lineage."""
     champs = lab_champions()
     drv, eyes = champs["driver"], champs["eyes"]
     meta = json.loads((seat_dir / "stacker.json").read_text())
@@ -224,7 +238,9 @@ def build_manifest(started: str, seat_dir: Path = SEAT_DIR,
     return {
         "desk": DESK_NAME,
         "book": "Book #5",
-        "seat_policy": "follows_the_crown",
+        "seat_policy": SEAT_POLICY,
+        "locked_at": LOCKED_AT,
+        "locked_by": LOCKED_BY,
         "driver": {
             "brain": "PPO", "run_id": drv["run_id"],
             "file": "models/champ_seat/ppo.zip",
@@ -268,22 +284,22 @@ def build_manifest(started: str, seat_dir: Path = SEAT_DIR,
                       "exam; this book IS its forward test.",
         },
         "lineage": lineage,
-        "pinned": "FOLLOWS THE CROWN: the seat holds pinned byte "
-                  "copies of the sitting lab champions and is "
-                  "re-pinned by Muse at each crowning (Kass "
-                  "delegated crowning to Muse 2026-11-12), "
-                  "carry-over style -- an open position rides "
-                  "through a re-pin. Between crowns the pinned "
+        "pinned": "LOCKED (Era 3 final, Kass's order 2026-12-18 "
+                  "20:51 EST): the seat holds pinned byte copies "
+                  "of driver run 153 + eyes run 152 (Champion "
+                  "#14) and future crownings do NOT re-pin "
+                  "Book #5 -- Book #6 follows the crown and "
+                  "moves when the champions change. The pinned "
                   "copies are the truth and are hash-verified on "
                   "every run; a mismatch is a loud failure, "
                   "never a silent fallback.",
-        "note": "Book #5: Muse's book. The sitting lab "
-                "champions trade as a pair -- the PPO champion "
-                "drives, the stacker champion's vote is its eyes "
-                "-- under the production broker chassis exactly "
-                "as graded. When a crown changes hands, the new "
-                "champion takes this seat at the next re-pin and "
-                "the lineage above grows an era.",
+        "note": "Book #5: Muse's book, LOCKED at Era 3. Driver "
+                "run 153 + eyes run 152 trade as a pair -- the "
+                "PPO drives, the stacker's vote is its eyes -- "
+                "under the production broker chassis exactly as "
+                "graded. When a crown changes hands, Book #6 "
+                "takes the new champion; Book #5's lineage ends "
+                "at Era 3.",
     }
 
 
@@ -318,11 +334,22 @@ def verify_seat(manifest: dict, seat_dir: Path) -> None:
 
 
 def repin(cfg: ChampConfig = DEFAULT_CONFIG) -> dict:
-    """Crowning-time seat refresh: copy the CURRENT lab champion
-    artifacts over the seat and rewrite the manifest with a new
-    lineage era. Book state (position, cash, stop) is untouched --
-    the new pair inherits the book exactly as it stands."""
+    """Seat refresh -- REFUSED while the seat is locked.
+
+    Book #5 is locked at Era 3 (Kass's order 2026-12-18):
+    future crownings do NOT re-pin this seat; Book #6 is the
+    crown-follower. A locked repin is a verified no-op: the
+    seat is hash-checked against the manifest and nothing is
+    copied, whatever the lab crowns now hold. (The pre-lock
+    crowning-time refresh below is kept as history / for a
+    deliberate future unlock by Kass's order.)"""
     man = load_manifest(cfg)
+    if man.get("seat_policy") == "locked":
+        verify_seat(man, cfg.seat_dir)
+        return {"repinned": False, "locked": True,
+                "driver_run": man["driver"]["run_id"],
+                "eyes_run": man["eyes"]["run_id"],
+                "era": (man.get("lineage") or [{}])[-1].get("era")}
     champs = lab_champions()
     if (champs["driver"]["run_id"] == man["driver"]["run_id"]
             and champs["eyes"]["run_id"] == man["eyes"]["run_id"]):

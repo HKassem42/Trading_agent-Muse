@@ -206,9 +206,122 @@ def vote_histogram(votes) -> dict:
     }
 
 
+def paired_counts(chall_pred, champ_pred, y) -> dict:
+    """McNemar paired counts for a stacker duel on one shared exam:
+    b = candles only the challenger called right, c = only the
+    champion, n = exam size, margin = (b-c)/n (identically the
+    accuracy gap). Claude round 3 (Kass approved 2026-12-17): the
+    paired margin is the number the crowning decision rests on --
+    crown-night percentages across nights do not compare. Raises on
+    unusable input; grading callers guard it (evidence persistence
+    must never fail a grade)."""
+    chall = np.asarray(chall_pred).ravel()
+    champ = np.asarray(champ_pred).ravel()
+    truth = np.asarray(y).ravel()
+    if not (len(chall) == len(champ) == len(truth)) or len(truth) == 0:
+        raise ValueError("paired counts need equal non-empty inputs")
+    chall_right = chall == truth
+    champ_right = champ == truth
+    b = int(np.sum(chall_right & ~champ_right))
+    c = int(np.sum(champ_right & ~chall_right))
+    n = int(len(truth))
+    return {"b": b, "c": c, "n": n, "margin": round((b - c) / n, 4)}
+
+
+def bin_ledger(votes, y, bins: int = 10) -> list[list[int]]:
+    """Confidence-bin ledger: per vote bin [n, n_correct, n_actual_up]
+    over `bins` equal bins on [0, 1] (last bin inclusive). The call
+    is up iff vote >= 0.5. This is the raw material for calibration
+    and the coverage curve (Claude round 3) -- counts only, recorded
+    at grading time, never reconstructed later. Raises on unusable
+    input; grading callers guard it."""
+    v = np.asarray(votes, dtype=float).ravel()
+    truth = np.asarray(y).ravel()
+    if v.size == 0 or v.size != truth.size:
+        raise ValueError("bin ledger needs equal non-empty inputs")
+    if np.any(~np.isfinite(v)) or v.min() < 0.0 or v.max() > 1.0:
+        raise ValueError("votes outside [0, 1]")
+    idx = np.minimum((v * bins).astype(int), bins - 1)
+    correct = (v >= 0.5) == (truth == 1)
+    out = []
+    for k in range(bins):
+        sel = idx == k
+        out.append([int(np.sum(sel)),
+                    int(np.sum(correct & sel)),
+                    int(np.sum((truth == 1) & sel))])
+    return out
+
+
+def stacker_failed_stage(exam_pass: bool) -> str | None:
+    """Which recorded clause a stacker challenger failed, structured
+    at grading time (never parsed from the reason text later). The
+    nightly writer's only clause is the shared-exam win; precision /
+    walk-forward anatomy is Muse's crowning ruling, not a writer
+    clause, so those stages are never emitted here. None = no clause
+    failed (pending ruling or promoted; those flags say which)."""
+    return None if exam_pass else "exam"
+
+
+def ppo_failed_stage(formula_pass: bool,
+                     floor_fail: str | None) -> str | None:
+    """PPO counterpart: formula (aggregate + majority of windows)
+    first, then the two-part floor. None = gate passed."""
+    if not formula_pass:
+        return "windows"
+    if floor_fail is not None:
+        return "floor"
+    return None
+
+
+CHAMP_VOTES_CAP = 6000
+
+
+def export_champion_votes(df, sup: pd.DataFrame, meta: dict, model,
+                          out_path: Path, sha: str | None = None,
+                          cap: int = CHAMP_VOTES_CAP) -> dict | None:
+    """Export the reigning stacker champion's hourly votes since its
+    crowning: rows [epoch_seconds, p_up, actual_next_candle_up] for
+    every supervised candle at/after meta["crowned_at"], newest
+    `cap` rows. Recomputed in production (Actions already runs this
+    artifact nightly) from the champion's own feature frame -- the
+    safer route Kass chose 2026-12-18 instead of loading the model
+    anywhere else; deterministic model + recorded candles, nothing
+    backfilled by invention. No crowned_at / run_id in meta -> None
+    and no file (blank-not-fake). Raises on model/frame failure;
+    the caller guards it so export can never fail a retrain."""
+    run_id = (meta or {}).get("run_id")
+    crowned_at = (meta or {}).get("crowned_at")
+    if not isinstance(run_id, int) or not crowned_at:
+        return None
+    crown_ts = pd.Timestamp(crowned_at)
+    if crown_ts.tzinfo is None:
+        crown_ts = crown_ts.tz_localize("UTC")
+    since = sup[sup.index >= crown_ts]
+    if len(since) == 0:
+        return None
+    frame, _tag = champion_holdout_frame(df, since, meta)
+    votes = np.asarray(model.predict_proba(frame)[:, 1], dtype=float)
+    y = since["target"].astype(int).to_numpy()
+    rows = [[int(ts.timestamp()), round(float(p), 4), int(t)]
+            for ts, p, t in zip(since.index, votes, y)]
+    rows = rows[-cap:]
+    payload = {"run": run_id, "sha": sha,
+               "crowned_at": str(crowned_at),
+               "exported_at": datetime.now(timezone.utc).isoformat(
+                   timespec="seconds"),
+               "rows": rows}
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(out_path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
+    tmp.replace(out_path)
+    return {"run": run_id, "n": len(rows),
+            "from": rows[0][0], "to": rows[-1][0]}
+
+
 def stacker_run_metrics(challenger_acc, champion_acc,
                         challenger_wf_acc, precision, folds,
-                        pending_approval, reason, votes=None) -> dict:
+                        pending_approval, reason, votes=None,
+                        evidence=None, failed_stage=None) -> dict:
     """The registry metrics dict for a graded stacker challenger --
     the exact fields the nightly duel has always recorded, plus,
     when the grading path computed the challenger's holdout votes,
@@ -223,7 +336,15 @@ def stacker_run_metrics(challenger_acc, champion_acc,
                "precision": precision,
                "folds": folds,
                "pending_approval": pending_approval,
-               "reason": reason}
+               "reason": reason,
+               # Structured failed clause (Claude round 3 feed
+               # extension, 2026-12-18): recorded at grading time,
+               # None when no clause failed. Historical rows carry
+               # no key at all -- readers treat absence as
+               # unclassified, never parse the reason text.
+               "failed_stage": failed_stage}
+    if evidence is not None:
+        metrics["evidence"] = evidence
     if votes is not None:
         try:
             metrics["votes"] = vote_histogram(votes)
@@ -793,7 +914,10 @@ def main() -> None:
         champ_pkl = MODELS / "stacker_champion.pkl"
         champ_score_path = MODELS / "stacker_champion.json"
         champ_meta = _champion_meta()
+        champ_run_id = champ_meta.get("run_id")
         champ_Xhold = None
+        champ_pred = None
+        champ_votes = None
         if champ_pkl.exists():
             champ_model = joblib.load(champ_pkl)
             # Dual-frame grading (seat separation, 2026-10-25): the lab
@@ -808,14 +932,23 @@ def main() -> None:
             try:
                 champ_Xhold, _champ_tag = champion_holdout_frame(
                     df, hold_sup, champ_meta)
-                champ_acc = float(accuracy_score(
-                    yhold, champ_model.predict(champ_Xhold)))
+                champ_pred = champ_model.predict(champ_Xhold)
+                champ_acc = float(accuracy_score(yhold, champ_pred))
+                try:
+                    champ_votes = champ_model.predict_proba(
+                        champ_Xhold)[:, 1]
+                except Exception as e:
+                    print(f"WARNING: champion vote capture failed "
+                          f"({type(e).__name__}: {e}); grading "
+                          f"unaffected", flush=True)
+                    champ_votes = None
             except Exception as e:
                 print(f"WARNING: lab champion could not be graded on "
                       f"its feature set ({type(e).__name__}: {e}); "
                       f"treating it as no champion for tonight's duel",
                       flush=True)
                 champ_Xhold, champ_acc = None, -1.0
+                champ_pred, champ_votes = None, None
         else:
             champ_acc = -1.0
         stacker_promoted = chall_acc > champ_acc
@@ -854,6 +987,11 @@ def main() -> None:
             # frame (the HA holdout matrix), not on the replaced
             # champion's frame built above.
             champ_Xhold = Hhold
+            # The installed meta carries no run_id/crowned_at until
+            # the crowning ruling records them; clear the stale
+            # identity so the vote export below cannot label the
+            # new champion's votes with the old champion's name.
+            champ_meta = {}
         # Instrumentation (2026-10-31): capture the challenger's holdout
         # up-probability votes so stacker_run_metrics can persist their
         # summary in the run record. predict_proba feeds NOTHING else --
@@ -867,10 +1005,52 @@ def main() -> None:
                   f"({type(e).__name__}: {e}); grading unaffected",
                   flush=True)
             chall_votes = None
+        # Evidence block (Claude round 3 feed extension, Kass
+        # approved 2026-12-17): paired McNemar counts, confidence-bin
+        # ledgers for both sides, the champion's re-score on this
+        # exam, and the exam window/up-share -- all computed from
+        # arrays the grader already has. Guarded like the vote
+        # histogram: any failure leaves evidence=None and the grade,
+        # verdict, and promotion logic are untouched. No champion
+        # grade (champ_acc sentinel) -> no evidence block at all,
+        # never a fabricated pairing.
+        evidence = None
+        if champ_pred is not None and champ_acc >= 0:
+            try:
+                evidence = {
+                    "paired": paired_counts(chall_pred, champ_pred,
+                                            yhold),
+                    "bins_chall": (bin_ledger(chall_votes, yhold)
+                                   if chall_votes is not None
+                                   else None),
+                    "bins_champ": (bin_ledger(champ_votes, yhold)
+                                   if champ_votes is not None
+                                   else None),
+                    "champ_rescore": {
+                        "run": champ_run_id,
+                        "acc": round(champ_acc, 4),
+                        "n": int(len(yhold)),
+                        "from": hold_sup.index.min().isoformat(),
+                        "to": hold_sup.index.max().isoformat(),
+                    },
+                    "exam": {
+                        "from": hold_sup.index.min().isoformat(),
+                        "to": hold_sup.index.max().isoformat(),
+                        "n": int(len(yhold)),
+                        "up_share": round(float(np.mean(yhold)), 4),
+                    },
+                }
+            except Exception as e:
+                print(f"WARNING: evidence persistence failed "
+                      f"({type(e).__name__}: {e}); the run record "
+                      f"carries no evidence block and grading is "
+                      f"unaffected", flush=True)
+                evidence = None
         stacker_metrics = stacker_run_metrics(
             chall_acc, champ_acc, score["accuracy"], chall_prec,
             score["folds"], stacker_pending, stacker_reason,
-            votes=chall_votes)
+            votes=chall_votes, evidence=evidence,
+            failed_stage=stacker_failed_stage(stacker_promoted))
         if deep_run:
             # Tag the row with this deep run's identity so a relaunched
             # attempt of the SAME deep run can find it and skip
@@ -894,6 +1074,23 @@ def main() -> None:
         print(f"stacker: challenger holdout acc={chall_acc:.4f} (wf {score['accuracy']:.4f}) "
               f"champion holdout acc={champ_acc:.4f} promoted={stacker_install} "
               f"pending={stacker_pending}", flush=True)
+
+    # Champion vote export (Claude round 3, Kass's safer route
+    # 2026-12-18): production recomputes the reigning champion's
+    # hourly votes since crowning and writes data/champion_votes.json
+    # (state-synced via optional_whitelist; served as the evidence
+    # feed). Guarded: an export failure never fails the retrain.
+    try:
+        _export_model = joblib.load(MODELS / "stacker_champion.pkl")
+        _export = export_champion_votes(
+            df, sup, champ_meta, _export_model,
+            DATA / "champion_votes.json",
+            sha=champ_stacker_sha)
+        print(f"champion votes export: {_export}", flush=True)
+    except Exception as e:
+        print(f"WARNING: champion vote export failed "
+              f"({type(e).__name__}: {e}); retrain unaffected",
+              flush=True)
 
     # -- PPO challenger (warm-started) --
     # Trains ONLY on train_sup, with cross-fitted (out-of-fold) stacker
@@ -938,6 +1135,8 @@ def main() -> None:
         sup=train_sup, p_up=p_up_train,
     )
 
+    formula_pass = False
+    floor_fail = None
     if (MODELS / "ppo_champion.zip").exists():
         champ_res = evaluate_windows(MODELS / "ppo_champion.zip",
                                      windows_sup, p_up_windows)
@@ -1034,6 +1233,8 @@ def main() -> None:
                     "reason": ppo_reason, "deep": deep,
                     "timesteps": timesteps,
                     "pending_approval": ppo_pending,
+                    "failed_stage": ppo_failed_stage(formula_pass,
+                                                     floor_fail),
                     "reward_curve": reward_curve,
                     "telemetry": telemetry}, ppo_promoted)
     add_lab_note("PPO promotion gate — PENDING MUSE RULING"

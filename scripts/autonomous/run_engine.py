@@ -125,6 +125,28 @@ def main(argv: list[str] | None = None) -> int:
     if not args.skip_books:
         books = run_books(root)
         processed = {book: r["processed"] for book, r in books.items()}
+        # Book #6 (additive, isolated): own DB/seat/feeds; a failure is
+        # recorded in the summary but never blocks books 1-5 or feeds.
+        try:
+            env = {**os.environ, "PYTHONUNBUFFERED": "1",
+                   "PYTHONPATH": str(root / "src")}
+            proc = subprocess.run(
+                [sys.executable, "-m", "book6.live",
+                 "--feeds-dir", str(args.feeds_dir)],
+                cwd=root, env=env, capture_output=True, text=True,
+                timeout=BOOK_TIMEOUT_S)
+            books["book6"] = {
+                "ok": proc.returncode == 0,
+                "returncode": proc.returncode,
+                "processed": _parse_processed(proc.stdout),
+                "stderr_tail": (proc.stderr or "").strip().splitlines()[-5:]
+                if proc.returncode != 0 else [],
+            }
+        except subprocess.TimeoutExpired:
+            books["book6"] = {"ok": False, "returncode": None,
+                              "processed": None,
+                              "stderr_tail": ["timed out"]}
+        processed["book6"] = books["book6"]["processed"]
 
     feed_results: dict[str, dict] = {}
     if not args.skip_feeds:
@@ -132,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
 
     heartbeat = feeds.write_heartbeat(root, args.feeds_dir, args.mode, processed)
 
-    ok = all(r["ok"] for r in books.values()) and all(
+    ok = all(r["ok"] for n, r in books.items() if n != "book6") and all(
         r["ok"] for r in feed_results.values()
     )
     summary = {
