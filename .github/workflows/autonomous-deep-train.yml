@@ -129,7 +129,7 @@ jobs:
             --feeds-dir "$GITHUB_WORKSPACE/state/feeds"
 
       - name: Sync state out and commit the state branch
-        if: (steps.engine.outcome == 'success' || steps.engine.outcome == 'failure')
+        if: always() && (steps.engine.outcome == 'success' || steps.engine.outcome == 'failure')  # always(): no implicit success() skip on engine failure
         run: |
           bash work/scripts/autonomous/state_sync.sh out "$GITHUB_WORKSPACE/work" "$GITHUB_WORKSPACE/state"
           cd state
