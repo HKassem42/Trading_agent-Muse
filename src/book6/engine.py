@@ -66,7 +66,8 @@ DEFAULT_DB = ROOT / "data" / "paper_book6.db"
 DEFAULT_STATE = ROOT / "data" / "book6_state.json"
 DEFAULT_SEAT = ROOT / "models" / "book6_seat" / "seat.json"
 
-VARIANTS = ("A+meta", "A+meta-longonly", "A", "A-longonly")
+VARIANTS = ("A+meta", "A+meta-longonly", "A", "A-longonly",
+            "ungated-base-longonly")
 MODES = ("shadow", "paper")
 
 # Stage-4 G1 record (stage4-meta.md, 2026-12-18). DSR exact value was
