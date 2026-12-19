@@ -1,5 +1,5 @@
 {
- "ts": null,
+ "ts": "2026-12-19T18:00:00",
  "desk": {
   "book": 6,
   "name": "Book #6 \u2014 ungated base trend (provisional, long/flat)",
@@ -10,8 +10,8 @@
  "p_up": null,
  "q": null,
  "threshold": null,
- "side": null,
- "verdict": null,
+ "side": 0,
+ "verdict": "flat",
  "f": [
   [
    "ha6_run",
@@ -34,20 +34,20 @@
   [
    "ha1d_run",
    "HA 1d run",
-   null,
-   null
+   1.0,
+   1.0
   ],
   [
    "ha1d_body",
    "HA 1d body",
-   null,
-   null
+   -0.2157,
+   -0.2157
   ],
   [
    "ha1d_flips24",
    "HA 1d flips (24)",
-   null,
-   null
+   9.0,
+   9.0
   ],
   [
    "ema24_dist_atr",
@@ -118,8 +118,8 @@
   [
    "rsi1d",
    "RSI 1d",
-   null,
-   null
+   33.3505,
+   33.3505
   ],
   [
    "rv24_pct",
@@ -154,14 +154,14 @@
   [
    "cal_sin",
    "Calendar sin",
-   null,
-   null
+   -0.901,
+   -0.901
   ],
   [
    "cal_cos",
    "Calendar cos",
-   null,
-   null
+   0.4339,
+   0.4339
   ],
   [
    "dvol_z",
