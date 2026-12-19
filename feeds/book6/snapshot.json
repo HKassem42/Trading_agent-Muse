@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-19T06:00:00",
+ "as_of": "2026-12-19T07:00:00",
  "status": "paper",
  "desk": {
   "book": 6,
@@ -8,7 +8,7 @@
   "variant": "A+meta-longonly",
   "mode": "paper"
  },
- "btc_price": 47026.04,
+ "btc_price": 47214.43,
  "equity": 100000.0,
  "cash": 100000.0,
  "btc": 0.0,
@@ -56,7 +56,7 @@
   "max": 150
  },
  "proof": {
-  "forward_days": 0.0,
+  "forward_days": 0.04,
   "provisional_crown_days": 45,
   "closed_trades": 0,
   "expectancy_r": null,
@@ -74,6 +74,10 @@
  "equity_curve": [
   {
    "t": "2026-12-19T06:00:00",
+   "equity": 100000.0
+  },
+  {
+   "t": "2026-12-19T07:00:00",
    "equity": 100000.0
   }
  ],
