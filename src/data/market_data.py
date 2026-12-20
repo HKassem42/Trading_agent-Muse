@@ -1,4 +1,6 @@
-"""Market-data adapter: Coinbase Exchange (primary), yfinance (fallback).
+"""Market-data adapter: Coinbase Exchange (primary), Advanced Trade
+public candles (Exchange-outage fallback, same wire rows), yfinance
+(last fallback).
 
 Drop-in replacement for `data.yfinance_adapter.fetch_klines` with the exact
 same contract: fetch_klines(symbol, interval, period) -> pandas DataFrame
@@ -62,6 +64,12 @@ from data import yfinance_adapter
 COLUMNS = ["open", "high", "low", "close", "volume"]
 
 _COINBASE_BASE = "https://api.exchange.coinbase.com"
+# Advanced Trade public market endpoint (no auth): same BTC-USD candles,
+# used when the Exchange API is down (2026-12-19 maintenance 503s took
+# every book step down; the only fallback then was yfinance, which
+# raises when Yahoo throttles the runner).
+_ADVANCED_BASE = "https://api.coinbase.com/api/v3/brokerage/market/products"
+_advanced_notice_printed = False
 _GRANULARITY = 3600          # seconds; only 1h is supported on this path
 _MAX_CANDLES = 300           # Coinbase per-request candle limit
 _MIN_COVERAGE = 0.90         # below this fraction of expected hours -> fallback
@@ -90,8 +98,53 @@ def _period_timedelta(period: str) -> timedelta:
     return timedelta(days=int(m.group(1)))
 
 
+def _advanced_chunk(symbol: str, start: datetime, end: datetime) -> list:
+    """Advanced Trade public candles as Exchange wire rows.
+
+    Returns [ts_unix, low, high, open, close, volume] rows identical in
+    shape to the Exchange API, so no consumer can tell (or needs to)
+    which Coinbase surface served the chunk. Raises RuntimeError on
+    any failure, like the Exchange path.
+    """
+    url = f"{_ADVANCED_BASE}/{symbol}/candles"
+    params = {
+        "start": int(start.timestamp()),
+        "end": int(end.timestamp()),
+        "granularity": "ONE_HOUR",
+    }
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            resp = requests.get(url, params=params, headers=_HEADERS,
+                                timeout=_TIMEOUT_S)
+            if resp.status_code == 200:
+                payload = resp.json()
+                candles = (payload.get("candles")
+                           if isinstance(payload, dict) else None)
+                if not isinstance(candles, list):
+                    raise RuntimeError(
+                        f"unexpected advanced payload {type(payload)}")
+                return [[int(c["start"]), float(c["low"]), float(c["high"]),
+                         float(c["open"]), float(c["close"]),
+                         float(c["volume"])] for c in candles]
+            if resp.status_code in (429, 500, 502, 503, 504):
+                last_err = RuntimeError(f"HTTP {resp.status_code}")
+                time.sleep(0.5 * (attempt + 1))
+                continue
+            raise RuntimeError(f"HTTP {resp.status_code}: {resp.text[:120]}")
+        except requests.RequestException as e:
+            last_err = e
+            time.sleep(0.5 * (attempt + 1))
+    raise RuntimeError(f"advanced chunk {params['start']} failed: {last_err}")
+
+
 def _coinbase_chunk(symbol: str, start: datetime, end: datetime) -> list:
-    """One <=300-candle Coinbase request, with retries on 429/5xx."""
+    """One <=300-candle Coinbase request, with retries on 429/5xx.
+
+    Exchange first; if it stays down after retries (maintenance 503),
+    the Advanced Trade public endpoint serves the same chunk. Only if
+    both fail does this raise (callers then use the yfinance fallback).
+    """
     url = f"{_COINBASE_BASE}/products/{symbol}/candles"
     params = {
         "granularity": _GRANULARITY,
@@ -116,7 +169,19 @@ def _coinbase_chunk(symbol: str, start: datetime, end: datetime) -> list:
         except requests.RequestException as e:
             last_err = e
             time.sleep(0.5 * (attempt + 1))
-    raise RuntimeError(f"coinbase chunk {params['start']} failed: {last_err}")
+    # Exchange stayed down: same candles via Advanced Trade public API.
+    global _advanced_notice_printed
+    try:
+        rows = _advanced_chunk(symbol, start, end)
+    except Exception as adv_err:
+        raise RuntimeError(
+            f"coinbase chunk {params['start']} failed: {last_err}; "
+            f"advanced fallback also failed: {adv_err}") from adv_err
+    if not _advanced_notice_printed:
+        _advanced_notice_printed = True
+        print(f"market_data: SOURCE=coinbase-advanced-fallback "
+              f"(exchange error: {last_err})", flush=True)
+    return rows
 
 
 def _rows_to_frame(raw_rows: list) -> pd.DataFrame:

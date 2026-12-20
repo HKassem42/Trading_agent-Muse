@@ -499,9 +499,39 @@ def run_once(cfg: GatedConfig = DEFAULT_CONFIG, fetch=None,
             break
         srow = scored_frame.loc[ts, columns]
         if srow.isna().any():
-            print(f"candle {ts} has NaN scored features; stopping "
-                  f"gated run here", flush=True)
-            break
+            # Outage candle (2026-12-19 maintenance flat candles made
+            # EMV NaN for ~14h): breaking here froze the book with
+            # its stop unchecked for the whole NaN stretch. Hold
+            # through instead -- no vote, no gate, no entry/exit
+            # decision, but the protective stop is checked and the
+            # candle is recorded. Nothing is imputed.
+            print(f"candle {ts} has NaN scored features; holding "
+                  f"through (stop check only)", flush=True)
+            price = float(row["close"])
+            last_price = price
+            ts_s = ts.isoformat()
+            ctx = json.dumps({
+                "f": [round(float(frow[c]), 4)
+                      for c in FEATURE_COLUMNS],
+                "p": state.get("last_p_up"),
+                "eyes": _shadow._eyes_tag(man),
+                "g": None, "grun": GATE_RUN, "nan_hold": True})
+            broker.check_stop(price, ts=ts_s, low=float(row["low"]),
+                              high=float(row["high"]), context=ctx)
+            broker.snapshot(ts_s, price)
+            state["last_ts"] = ts_s
+            state["last_stance"] = "hold"
+            state["cash"] = broker.cash
+            state["btc"] = broker.btc
+            state["entry_price"] = broker.entry_price
+            state["last_entry_price"] = broker.entry_price
+            state["entry_atr_pct"] = broker.entry_atr_pct
+            state["high_water"] = broker.high_water
+            state["low_water"] = broker.low_water
+            state["stop_anchor"] = broker.stop_anchor
+            save_state(cfg, state)
+            processed += 1
+            continue
         p_up = _shadow.champion2_vote(stacker, scored_frame, ts, columns)
         price = float(row["close"])
         last_price = price
@@ -539,12 +569,14 @@ def run_once(cfg: GatedConfig = DEFAULT_CONFIG, fetch=None,
         gate_p = None
         gate_verdict = None
         vetoed = False
-        if side != 0:
-            if atr_pct is None:
-                print(f"candle {ts} has no finite atr_pct_raw; the "
-                      f"gate vector cannot be built exactly — "
-                      f"stopping gated run here", flush=True)
-                break
+        if side != 0 and atr_pct is None:
+            # No exact gate vector: veto, never freeze (2026-12-19).
+            print(f"candle {ts} has no finite atr_pct_raw; gate "
+                  f"unavailable, entry vetoed", flush=True)
+            gate_verdict = "VETOED"
+            vetoed = True
+            vetoes += 1
+        elif side != 0:
             gate_p = gate_proba(
                 gate_model, srow.to_numpy(dtype=float), p_up,
                 float(frow["atr_rel"]), float(frow["volatility_21"]),

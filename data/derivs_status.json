@@ -1,0 +1,121 @@
+{
+ "updated_ts": 1797764654,
+ "ok": true,
+ "backfill": false,
+ "series": {
+  "deribit/funding_1h": {
+   "rows": 66984,
+   "min_ts": 1556618400,
+   "max_ts": 1797764400
+  },
+  "deribit/snapshot": {
+   "rows": 20,
+   "min_ts": 1797696000,
+   "max_ts": 1797764400
+  },
+  "okx/eth_btc_1h": {
+   "rows": 69918,
+   "min_ts": 1546059600,
+   "max_ts": 1797760800
+  },
+  "okx/funding_rate_8h": {
+   "rows": 288,
+   "min_ts": 1789488000,
+   "max_ts": 1797753600
+  },
+  "okx/index_candle_1h": {
+   "rows": 61051,
+   "min_ts": 1577980800,
+   "max_ts": 1797760800
+  },
+  "okx/long_short_ratio": {
+   "rows": 739,
+   "min_ts": 1795107600,
+   "max_ts": 1797764400
+  },
+  "okx/mark_candle_1h": {
+   "rows": 61051,
+   "min_ts": 1577980800,
+   "max_ts": 1797760800
+  },
+  "okx/oi_ccy_hourly": {
+   "rows": 739,
+   "min_ts": 1795107600,
+   "max_ts": 1797764400
+  },
+  "okx/oi_swap_hourly": {
+   "rows": 119,
+   "min_ts": 1797339600,
+   "max_ts": 1797764400
+  },
+  "okx/snapshot": {
+   "rows": 20,
+   "min_ts": 1797696000,
+   "max_ts": 1797764400
+  },
+  "okx/liq_events": {
+   "rows": 838
+  }
+ },
+ "last_detail": {
+  "forward": {
+   "okx_funding": {
+    "n": 30,
+    "skipped": 0
+   },
+   "okx_oi_hist": {
+    "n": 100,
+    "skipped": 0
+   },
+   "okx_oi_ccy": {
+    "n": 168,
+    "skipped": 0
+   },
+   "okx_ls": {
+    "n": 168,
+    "skipped": 0
+   },
+   "okx_mark": {
+    "n": 99,
+    "skipped": 1
+   },
+   "okx_index": {
+    "n": 99,
+    "skipped": 1
+   },
+   "okx_eth_btc": {
+    "n": 99,
+    "skipped": 1
+   },
+   "okx_liquidations": {
+    "seen": 100,
+    "new": 73,
+    "skipped": 0,
+    "oldest_seen_ms": 1797757883010
+   },
+   "okx_snapshot": {
+    "n": 1,
+    "oi_btc": 31930.968800000115,
+    "next_funding": 2.0723108075e-06
+   },
+   "deribit_funding": {
+    "n": 168,
+    "skipped": 0
+   },
+   "deribit_snapshot": {
+    "n": 1,
+    "oi_usd": 706850100.0
+   },
+   "open_gaps_45d": {
+    "okx/oi_swap_hourly": 0,
+    "okx/oi_ccy_hourly": 0,
+    "okx/long_short_ratio": 0,
+    "okx/mark_candle_1h": 0,
+    "okx/index_candle_1h": 0,
+    "okx/eth_btc_1h": 0,
+    "deribit/funding_1h": 0
+   }
+  },
+  "errors": []
+ }
+}

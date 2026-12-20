@@ -2160,5 +2160,447 @@
    "expectancy_r_mean": 0.047452581449467186,
    "observed_path0_expectancy_r": 1.211190421826697
   }
+ },
+ {
+  "trial_id": 50,
+  "ts_utc": "2026-12-19T11:44:10.119462+00:00",
+  "description": "batch3 T1 tilt-on-base (train loose longs half-life3y, score base, winsor +-4)",
+  "config": {
+   "batch": "batch3",
+   "trial": "T1",
+   "train": "loose long pool, recency half-life 3y",
+   "score": "base long CPCV purge20 embargo28",
+   "target": "winsorized R clip(-4,4)",
+   "models": "ridge+ET 5-seed",
+   "weight": "0.75+0.5*rank in trailing-3y base"
+  },
+  "config_hash": "138fc5651287e990",
+  "metrics": {
+   "n": 155,
+   "total_r": 44.750147809460074,
+   "exp_r": 0.28871063102877464,
+   "n2021": 95,
+   "exp2021_r": 0.12695020800602191,
+   "total2021_r": 12.060269760572082,
+   "crown_p2021": 0.6990495413379861,
+   "crown_pfull": 0.9559955159558444,
+   "top_share": 0.18273821204902252,
+   "ex_top3_total_r": 21.626101674409814,
+   "bar_pass": false,
+   "bar": {
+    "boot_ge_0.90": false,
+    "paired_d2021_ge_0": false,
+    "top_le_35pct": true,
+    "rank_ic_gt0_p_lt_0.10": false
+   },
+   "crown_eligible": false,
+   "bootstrap_vs_base_share_gt0": 0.3805,
+   "cpcv_median_exp_r": 0.3031077675353901
+  }
+ },
+ {
+  "trial_id": 51,
+  "ts_utc": "2026-12-19T11:44:10.119532+00:00",
+  "description": "batch3 T4 washout reversal 1h long-only",
+  "config": {
+   "batch": "batch3",
+   "trial": "T4",
+   "clock": "1h",
+   "eligibility": "depth>=90th pct trailing-3y",
+   "signature": "StochK<20 cross up D + volz168>0.8 + HA flip within 2 bars",
+   "risk_per_r": 0.0025,
+   "cooldown_h": 24,
+   "exclude": "2026-12-18 (outside dev)"
+  },
+  "config_hash": "56d9ae4c8736736f",
+  "metrics": {
+   "n": 3,
+   "total_r": 3.242691628186729,
+   "exp_r": 1.0808972093955764,
+   "n2021": 2,
+   "exp2021_r": 0.780248315784746,
+   "total2021_r": 1.560496631569492,
+   "crown_p2021": 0.5361115346792765,
+   "crown_pfull": 0.5743833402220065,
+   "top_share": 0.5187650228578469,
+   "ex_top3_total_r": 0.0,
+   "bar_pass": false,
+   "bar": {
+    "n_ge_30": false,
+    "placebo_adj_exp_ge_0.10": true,
+    "drift_matched_p_lt_0.10": true,
+    "p_full_ge_0.80": false,
+    "ex_top3_gt_0": false,
+    "top_le_35pct": false
+   },
+   "crown_eligible": false,
+   "bootstrap_vs_base_share_gt0": null,
+   "cpcv_median_exp_r": null
+  }
+ },
+ {
+  "trial_id": 52,
+  "ts_utc": "2026-12-19T11:44:10.119545+00:00",
+  "description": "batch3 T5 shorts E slow-daily shadow/probation",
+  "config": {
+   "batch": "batch3",
+   "trial": "T5",
+   "entry": "daily close < prior100d low close, short next open",
+   "exit": "daily close > prior20d high close next open, or 3xATR14d stop",
+   "risk_per_r": 0.0025,
+   "pyramid": false
+  },
+  "config_hash": "92842fa9f1049300",
+  "metrics": {
+   "n": 21,
+   "total_r": 0.3274169063784531,
+   "exp_r": 0.015591281256116815,
+   "n2021": 15,
+   "exp2021_r": -0.05036513552554209,
+   "total2021_r": -0.7554770328831313,
+   "crown_p2021": 0.48340544588275225,
+   "crown_pfull": 0.5070316872987088,
+   "top_share": 12.432914883546685,
+   "ex_top3_total_r": -6.648782882549982,
+   "bar_pass": false,
+   "bar": {
+    "n_ge_8": true,
+    "positive_episodes_ge_4_of_6": false,
+    "loeo_total_gt_0": false,
+    "placebo_p_lt_0.10": false
+   },
+   "crown_eligible": false,
+   "bootstrap_vs_base_share_gt0": null,
+   "cpcv_median_exp_r": null
+  }
+ },
+ {
+  "trial_id": 53,
+  "ts_utc": "2026-12-19T11:44:10.119554+00:00",
+  "description": "batch3 T6 shorts A S0 hurdle>=3 shadow/probation",
+  "config": {
+   "batch": "batch3",
+   "trial": "T6",
+   "spec": "S0 with hurdle>=3",
+   "size_frac": 0.5
+  },
+  "config_hash": "03dbf4460d7b4d2a",
+  "metrics": {
+   "n": 32,
+   "total_r": 1.121395945833837,
+   "exp_r": 0.035043623307307405,
+   "n2021": 19,
+   "exp2021_r": -0.03553248753893434,
+   "total2021_r": -0.6751172632397525,
+   "crown_p2021": 0.4853947313290274,
+   "crown_pfull": 0.5231451261586421,
+   "top_share": 5.05322366984833,
+   "ex_top3_total_r": -8.652681817181428,
+   "bar_pass": false,
+   "bar": {
+    "exp_r_short_gt_0": true,
+    "placebo_p_lt_0.10": false,
+    "ex_top3_ge_0": false
+   },
+   "crown_eligible": false,
+   "bootstrap_vs_base_share_gt0": null,
+   "cpcv_median_exp_r": null
+  }
+ },
+ {
+  "trial_id": 54,
+  "ts_utc": "2026-12-19T12:07:40.583495+00:00",
+  "description": "batch4 W-ep washout episode HA-flip 1h long-only",
+  "config": {
+   "batch": "batch4",
+   "trial": "W-ep",
+   "eligibility": "batch3 T4 depth>=90th pct trailing-3y",
+   "episodes": "merge eligible gaps<=24h; run only if >=30",
+   "entry": "first HA1h green flip in episode span, next 1h open, <=1/episode",
+   "risk_per_r": 0.0025,
+   "cooldown_h": 24,
+   "placebo": "random eligible bar within matched episodes, 1000 draws",
+   "exclude": "2026-12-18 (outside dev)"
+  },
+  "config_hash": "628c6c64524088e5",
+  "metrics": {
+   "n": 146,
+   "total_r": -32.709913697304984,
+   "exp_r": -0.22404050477606152,
+   "n2021": 89,
+   "exp2021_r": -0.4901683850973564,
+   "total2021_r": -43.62498627366472,
+   "crown_p2021": 0.027764148114276577,
+   "crown_pfull": 0.10232643268375441,
+   "top_share": null,
+   "ex_top3_total_r": -50.74468362461098,
+   "bar_pass": false,
+   "bar": {
+    "n_ge_30": true,
+    "placebo_adj_ge_0.10r": false,
+    "placebo_p_lt_0.10": false,
+    "pfull_ge_0.80": false,
+    "ex_top3_gt_0": false,
+    "top_le_35pct": false
+   },
+   "crown_eligible": false,
+   "bootstrap_vs_base_share_gt0": null,
+   "cpcv_median_exp_r": null
+  }
+ },
+ {
+  "trial_id": 55,
+  "ts_utc": "2026-12-19T14:47:43.659339+00:00",
+  "description": "challenger1 shuffled-label null 100x path0 orth_binary12",
+  "config": {
+   "batch": "challenger1",
+   "challenger": "orth_binary12",
+   "pool": "base",
+   "meta_kind": "binary",
+   "features": "X_orth",
+   "coverage": 0.12,
+   "execution": "seated",
+   "sub_runs": 100,
+   "path": 0,
+   "longonly": true,
+   "lockbox_start": "2026-06-19 00:00:00"
+  },
+  "config_hash": "53f439b8a16f047a",
+  "metrics": {
+   "p_value_expectancy": 0.12871287128712872,
+   "p_value_total_r": 0.25742574257425743,
+   "expectancy_r_mean": 0.33046297531046265,
+   "observed_path0_expectancy_r": 0.7317846638533616
+  }
+ },
+ {
+  "trial_id": 56,
+  "ts_utc": "2026-12-19T18:19:27.319845+00:00",
+  "description": "challenger1 shuffled-label null 100x path0 loosen_er24",
+  "config": {
+   "batch": "challenger1",
+   "challenger": "loosen_er24",
+   "pool": "er24",
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.12,
+   "execution": "seated",
+   "sub_runs": 100,
+   "path": 0,
+   "longonly": true,
+   "lockbox_start": "2026-06-19 00:00:00"
+  },
+  "config_hash": "d05a35a2fbf3f090",
+  "metrics": {
+   "p_value_expectancy": 0.019801980198019802,
+   "p_value_total_r": 0.33663366336633666,
+   "expectancy_r_mean": 0.08605024265949458,
+   "observed_path0_expectancy_r": 0.8093845880410574
+  }
+ },
+ {
+  "trial_id": 57,
+  "ts_utc": "2026-12-19T21:12:48.065702+00:00",
+  "description": "challenger1 shuffled-label null 100x path0 loosen_donch74",
+  "config": {
+   "batch": "challenger1",
+   "challenger": "loosen_donch74",
+   "pool": "donch74",
+   "meta_kind": "binary",
+   "features": "X_base",
+   "coverage": 0.12,
+   "execution": "seated",
+   "sub_runs": 100,
+   "path": 0,
+   "longonly": true,
+   "lockbox_start": "2026-06-19 00:00:00"
+  },
+  "config_hash": "f487af9bf4b0f84b",
+  "metrics": {
+   "p_value_expectancy": 0.0297029702970297,
+   "p_value_total_r": 0.0891089108910891,
+   "expectancy_r_mean": 0.29850069342043606,
+   "observed_path0_expectancy_r": 1.0685986831440737
+  }
+ },
+ {
+  "trial_id": 58,
+  "ts_utc": "2026-12-19T21:31:21.282389+00:00",
+  "description": "challenger1 shorts add-on shorts_s1 extreme asymmetric CPCV",
+  "config": {
+   "batch": "challenger1-shorts-addon",
+   "variant": {
+    "short_coverage": 0.05,
+    "short_margin": 0.08,
+    "er72_min_short": 0.45,
+    "rv24_pct_max": 0.8,
+    "short_size_frac": 0.5,
+    "short_trail_atr_mult": null,
+    "short_stale_hours": null
+   },
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "long_coverage": 0.12,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28
+  },
+  "config_hash": "eeacf1ef76c92e26",
+  "metrics": {
+   "median_expectancy_r": 0.4737065286684442,
+   "mean_expectancy_r": 0.6163532162479496,
+   "paths_positive": 9,
+   "paired_paths_ge_champion": 7,
+   "path_expectancy_r": [
+    0.4454928300426444,
+    0.9941137516397319,
+    1.2356504302080569,
+    0.4737065286684442,
+    -0.06339489942234604,
+    1.176855157682284,
+    0.184214369286111,
+    1.298870553418192,
+    0.9974579958959006,
+    -0.009389301107729961,
+    0.046307962416157644
+   ],
+   "path0_n_trades": 18,
+   "path0_total_r": 8.018870940767599,
+   "path0_expectancy_r": 0.4454928300426444,
+   "path0_from2021_expectancy_r": -0.05245566503419308,
+   "turnover_per_month": 0.17730582524271843,
+   "short_path0_n": 0,
+   "short_path0_expectancy_r_full_units": null,
+   "short_path0_total_r": 0.0,
+   "short_path0_from2021_expectancy_r": null
+  }
+ },
+ {
+  "trial_id": 59,
+  "ts_utc": "2026-12-19T21:31:25.944714+00:00",
+  "description": "challenger1 shorts add-on shorts_s2 extreme asymmetric CPCV",
+  "config": {
+   "batch": "challenger1-shorts-addon",
+   "variant": {
+    "short_coverage": 0.05,
+    "short_margin": 0.08,
+    "er72_min_short": 0.45,
+    "rv24_pct_max": 0.8,
+    "short_size_frac": 0.5,
+    "short_trail_atr_mult": 1.0,
+    "short_stale_hours": 48.0
+   },
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "long_coverage": 0.12,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28
+  },
+  "config_hash": "e6301bbd83d2e3e9",
+  "metrics": {
+   "median_expectancy_r": 0.4737065286684442,
+   "mean_expectancy_r": 0.6138318371582243,
+   "paths_positive": 9,
+   "paired_paths_ge_champion": 6,
+   "path_expectancy_r": [
+    0.4454928300426444,
+    0.9941137516397319,
+    1.2356504302080569,
+    0.4737065286684442,
+    -0.06339489942234604,
+    1.176855157682284,
+    0.1680892704564721,
+    1.298870553418192,
+    0.9974579958959006,
+    -0.020999372265069694,
+    0.046307962416157644
+   ],
+   "path0_n_trades": 18,
+   "path0_total_r": 8.018870940767599,
+   "path0_expectancy_r": 0.4454928300426444,
+   "path0_from2021_expectancy_r": -0.05245566503419308,
+   "turnover_per_month": 0.17730582524271843,
+   "short_path0_n": 0,
+   "short_path0_expectancy_r_full_units": null,
+   "short_path0_total_r": 0.0,
+   "short_path0_from2021_expectancy_r": null
+  }
+ },
+ {
+  "trial_id": 60,
+  "ts_utc": "2026-12-19T21:31:30.291324+00:00",
+  "description": "challenger1 shorts add-on shorts_s3 extreme asymmetric CPCV",
+  "config": {
+   "batch": "challenger1-shorts-addon",
+   "variant": {
+    "short_coverage": 0.03,
+    "short_margin": 0.12,
+    "er72_min_short": 0.55,
+    "rv24_pct_max": 0.8,
+    "short_size_frac": 0.5,
+    "short_trail_atr_mult": 1.0,
+    "short_stale_hours": 48.0
+   },
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "long_coverage": 0.12,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "sub_runs": 66,
+   "purge": 20,
+   "embargo": 28
+  },
+  "config_hash": "26dd50ee145652a7",
+  "metrics": {
+   "median_expectancy_r": 0.4973879704695719,
+   "mean_expectancy_r": 0.6317004867157416,
+   "paths_positive": 9,
+   "paired_paths_ge_champion": 11,
+   "path_expectancy_r": [
+    0.4454928300426444,
+    1.070578063870026,
+    1.2356504302080569,
+    0.4973879704695719,
+    -0.06339489942234604,
+    1.176855157682284,
+    0.19504389100882336,
+    1.298870553418192,
+    1.0561274254988409,
+    -0.010214031319092685,
+    0.046307962416157644
+   ],
+   "path0_n_trades": 18,
+   "path0_total_r": 8.018870940767599,
+   "path0_expectancy_r": 0.4454928300426444,
+   "path0_from2021_expectancy_r": -0.05245566503419308,
+   "turnover_per_month": 0.17730582524271843,
+   "short_path0_n": 0,
+   "short_path0_expectancy_r_full_units": null,
+   "short_path0_total_r": 0.0,
+   "short_path0_from2021_expectancy_r": null
+  }
  }
 ]

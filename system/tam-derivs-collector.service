@@ -1,0 +1,19 @@
+[Unit]
+Description=TradingAgent-Muse OI/funding/basis forward collector (OKX + Deribit public)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Egress proxy + CA bundle live in /etc/environment (runtime-owned,
+# recreated on machine replacement); without it systemd runs
+# direct and large history responses truncate (2026-12-19).
+EnvironmentFile=-/etc/environment
+WorkingDirectory=/home/hatch/workspace/trading-agent-muse
+ExecStart=/home/hatch/workspace/trading-agent-muse/.venv/bin/python -m src.data.derivs_collector
+# A retry storm must not pile past the next hourly cycle (Claude
+# critique 2026-12-19). Normal run ~3 min; 10 min is generous.
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

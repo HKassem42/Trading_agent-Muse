@@ -62,6 +62,75 @@ def scored_columns() -> list[str]:
     return COMPOSITES + raw90_columns()
 
 
+def _bad_mask(qa: np.ndarray) -> np.ndarray:
+    return np.isnan(qa) | np.isinf(qa)
+
+
+def _scored_positions(qa_map: dict[str, np.ndarray],
+                      n: int) -> np.ndarray:
+    """First scored position: last indicator warmup + one full window.
+
+    Tail fallback (2026-12-19): maintenance flat zero-volume candles
+    made Ease of Movement NaN at the very tail, so last_bad + WINDOW
+    ran past the end of the frame and NO position was scored -- the
+    whole frame crashed. Bad values inside the final window are
+    outage rows, not warmup: ignore them for the warmup rule (their
+    scores come out NaN via _rolling_scores_nan) instead of letting
+    them poison every position.
+    """
+    p0 = WINDOW - 1
+    for qa in qa_map.values():
+        isn = _bad_mask(qa)
+        last_bad = int(np.max(np.nonzero(isn))) if isn.any() else -1
+        p0 = max(p0, last_bad + WINDOW)
+    if p0 < n:
+        return np.arange(p0, n)
+    p0 = WINDOW - 1
+    for qa in qa_map.values():
+        isn = _bad_mask(qa)
+        isn[max(0, n - WINDOW):] = False  # final-window outage rows
+        last_bad = int(np.max(np.nonzero(isn))) if isn.any() else -1
+        p0 = max(p0, last_bad + WINDOW)
+    return np.arange(p0, n)
+
+
+def _rolling_scores_nan(q: np.ndarray, positions: np.ndarray,
+                        window: int = WINDOW) -> np.ndarray:
+    """Midrank percentile scores, NaN-aware.
+
+    Identical to _b3.rolling_scores on clean data. A bad (NaN/inf)
+    ranked value scores NaN -- blank, never faked -- and bad values
+    are excluded from other rows' windows, which rank among the
+    valid values present.
+    """
+    from bisect import bisect_left, bisect_right, insort
+
+    def valid(v: float) -> bool:
+        return np.isfinite(v)
+
+    start = int(positions[0]) - window + 1
+    win = sorted(v for v in q[start:int(positions[0]) + 1].tolist()
+                 if valid(v))
+    out = np.full(len(positions), np.nan)
+    prev = int(positions[0])
+    for i, p in enumerate(positions):
+        p = int(p)
+        for j in range(prev + 1, p + 1):
+            old = q[j - window]
+            if valid(old):
+                del win[bisect_left(win, old)]
+            if valid(q[j]):
+                insort(win, q[j])
+        v = q[p]
+        if valid(v) and len(win) >= 2:
+            nl = bisect_left(win, v)
+            ne = bisect_right(win, v) - nl
+            r = nl + (ne + 1) / 2.0
+            out[i] = 100.0 * (r - 1.0) / (len(win) - 1.0)
+        prev = p
+    return out
+
+
 def build_scored_frame(df: pd.DataFrame,
                        names: list[str] | None = None
                        ) -> tuple[pd.DataFrame, list[str]]:
@@ -76,25 +145,27 @@ def build_scored_frame(df: pd.DataFrame,
     feat = _b3.build_series(df)
     close = df["close"]
     qa_map: dict[str, np.ndarray] = {}
-    p0 = WINDOW - 1
     for name in names:
         q = _b3.ranked_quantity(name, feat, close)
-        qa = q.to_numpy(float)
-        isn = np.isnan(qa) | np.isinf(qa)
-        last_bad = int(np.max(np.nonzero(isn))) if isn.any() else -1
-        p0 = max(p0, last_bad + WINDOW)
-        qa_map[name] = qa
-    positions = np.arange(p0, len(df))
+        qa_map[name] = q.to_numpy(float)
+    positions = _scored_positions(qa_map, len(df))
     if len(positions) == 0:
         raise ValueError(
             f"scored frame needs more history: {len(df)} rows leave "
             f"no fully-warmed position (window {WINDOW})")
     scores: dict[str, np.ndarray] = {}
     for name in names:
-        s = _b3.rolling_scores(qa_map[name], positions)
+        qa = qa_map[name]
+        lo = max(0, int(positions[0]) - WINDOW + 1)
+        if _bad_mask(qa[lo:]).any():
+            s = _rolling_scores_nan(qa, positions)
+        else:
+            s = _b3.rolling_scores(qa, positions)
         if _b3.SPEC[name][2] == "FLIP":
             s = 100.0 - s
-        assert s.min() >= 0.0 and s.max() <= 100.0, name
+        finite = s[np.isfinite(s)]
+        assert len(finite) == 0 or \
+            (finite.min() >= 0.0 and finite.max() <= 100.0), name
         scores[name] = s
     fam_members: dict[str, list[str]] = {"trend": [], "momentum": [],
                                          "volume": []}
@@ -102,11 +173,16 @@ def build_scored_frame(df: pd.DataFrame,
         fam = _b3.SPEC[name][3]
         if fam:
             fam_members[fam].append(name)
-    fam_scores = {f: np.mean([scores[n] for n in ms], axis=0)
-                  for f, ms in fam_members.items() if ms}
-    master = np.mean([fam_scores[f] for f in
-                      ("trend", "momentum", "volume")
-                      if f in fam_scores], axis=0)
+    # nanmean: one outage-NaN member must not blank the composite;
+    # on clean data this is exactly np.mean.
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        fam_scores = {f: np.nanmean([scores[n] for n in ms], axis=0)
+                      for f, ms in fam_members.items() if ms}
+        master = np.nanmean([fam_scores[f] for f in
+                             ("trend", "momentum", "volume")
+                             if f in fam_scores], axis=0)
     comp_values = {"score_master": master,
                    "score_trend": fam_scores.get("trend"),
                    "score_momentum": fam_scores.get("momentum"),

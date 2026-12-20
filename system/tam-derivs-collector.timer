@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly OI/funding/basis forward collection (UTC candle clock +3m)
+
+[Timer]
+OnCalendar=*-*-* *:03:00 UTC
+Persistent=true
+Unit=tam-derivs-collector.service
+
+[Install]
+WantedBy=timers.target

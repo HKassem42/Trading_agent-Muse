@@ -3091,6 +3091,13 @@ CHAMP_MANIFEST = DATA / "champ_seat.json"
 CHAMP_SEAT_DIR = ROOT / "models" / "champ_seat"
 CHAMP_DECISIONS = DATA / "decisions" / "book5.jsonl"
 
+# Book #6 (2026-12-18/19): crown-following provisional book, own
+# engine/DB/seat (src/book6). Joins Master 2026-12-19 (Kass
+# incorporation approval); block built from its own records only.
+BOOK6_DB = DATA / "paper_book6.db"
+BOOK6_STATE = DATA / "book6_state.json"
+BOOK6_SEAT = ROOT / "models" / "book6_seat" / "seat.json"
+
 
 def _shadow_manifest() -> dict:
     if SHADOW_MANIFEST.exists():
@@ -5643,6 +5650,197 @@ def _master_book(book_id, db_path, state_path, identity, *,
     return book
 
 
+def _master_book6() -> dict:
+    """Book #6's master block from its OWN DB/state/seat (schema
+    differs from Books #1-5: fills/trades/equity/decisions tables,
+    state mirror, seat.json). Same panel shape as _master_book so
+    Master panels render it dynamically; sections leaner-capped
+    (fills/decisions 5, decision_log 4, no vision garnish) so the
+    six-book payload stays bounded. Blank-not-fake: no meta gate
+    -> p_up null; no trades -> win_rate null. Missing DB/state
+    (pre-seed) -> flat seed block from the seat, never invented
+    activity."""
+    import sqlite3
+
+    seat = {}
+    try:
+        seat = json.loads(BOOK6_SEAT.read_text())
+    except Exception:
+        seat = {}
+    state = {}
+    try:
+        state = json.loads(BOOK6_STATE.read_text())
+    except Exception:
+        state = {}
+    start = float(seat.get("initial_equity", 100000.0))
+    fills, trades, eq_rows, decs = [], [], [], []
+    if BOOK6_DB.exists():
+        try:
+            con = sqlite3.connect(f"file:{BOOK6_DB}?mode=ro", uri=True)
+            try:
+                fills = con.execute(
+                    "SELECT ts,kind,qty_signed,price,fee FROM fills "
+                    "ORDER BY ts").fetchall()
+                trades = con.execute(
+                    "SELECT exit_ts,net_pnl,fees,exit_reason FROM trades "
+                    "ORDER BY exit_ts").fetchall()
+                eq_rows = con.execute(
+                    "SELECT ts,equity,cash,btc,price FROM equity "
+                    "ORDER BY ts").fetchall()
+                decs = con.execute(
+                    "SELECT decision_ts,side,verdict,reason FROM "
+                    "decisions ORDER BY decision_ts").fetchall()
+            finally:
+                con.close()
+        except Exception:
+            fills, trades, eq_rows, decs = [], [], [], []
+    equity = state.get("equity")
+    if equity is None:
+        equity = eq_rows[-1][1] if eq_rows else start
+    equity = round(float(equity), 2)
+    cash = state.get("cash")
+    if cash is None:
+        cash = eq_rows[-1][2] if eq_rows else equity
+    btc = state.get("btc")
+    if btc is None:
+        btc = eq_rows[-1][3] if eq_rows else 0.0
+    mark = state.get("btc_price")
+    if mark is None and eq_rows:
+        mark = eq_rows[-1][4]
+    mark = round(float(mark), 2) if mark is not None else None
+    pos = state.get("position") or None
+    side = "FLAT"
+    entry = stop = pos_since = None
+    if pos:
+        side = "LONG" if int(pos.get("side", 1)) > 0 else "SHORT"
+        entry = pos.get("entry_price")
+        stop = pos.get("stop_price")
+        pos_since = pos.get("entry_time")
+    stop_dist = None
+    if side != "FLAT" and stop is not None and mark:
+        stop_dist = round(100.0 * ((mark - stop) if side == "LONG"
+                                   else (stop - mark)) / mark, 2)
+    pnls = [t[1] for t in trades]
+    wins = [x for x in pnls if x > 0]
+    losses = [x for x in pnls if x <= 0]
+    n = len(pnls)
+    streak = 0
+    for x in reversed(pnls):
+        if n == 0 or (x > 0) != (pnls[-1] > 0):
+            break
+        streak += 1 if x > 0 else -1
+    curve = [{"t": r[0], "equity": round(r[1], 2)} for r in eq_rows]
+    if not curve:
+        curve = [{"t": seat.get("anchor") or state.get("anchor"),
+                  "equity": equity}]
+    peak, max_dd_usd, dd_curve = 0.0, 0.0, []
+    for pt in curve:
+        peak = max(peak, pt["equity"])
+        max_dd_usd = max(max_dd_usd, peak - pt["equity"])
+        dd_curve.append([pt["t"], round(
+            100.0 * (pt["equity"] / peak - 1.0), 4) if peak else 0.0])
+    dd_now = dd_curve[-1][1] if dd_curve else None
+    dd_max = min((d[1] for d in dd_curve), default=None)
+    last_fill = fills[-1] if fills else None
+    last_dec = decs[-1] if decs else None
+    return {
+        "id": "book6",
+        "label": seat.get("name") or "Book #6 — Provisional",
+        "kind": "provisional",
+        "color": seat.get("color") or "#14b8a6",
+        "identity": {
+            "brain_run": None, "brain_label": "Trend rule · 6h clock",
+            "eyes_run": None,
+            "eyes_label": "Ungated base · long/flat",
+            "feature_set": seat.get("variant"),
+            "indicators_n": 27,
+            "gate_run": None, "gate_threshold": None,
+            "variant": seat.get("variant"),
+            "status": seat.get("status"),
+            "risk_per_r": (seat.get("config") or {}).get("risk_per_r"),
+            "anchor": seat.get("anchor") or state.get("anchor"),
+        },
+        "start_equity": start,
+        "equity": equity, "cash": round(float(cash), 2),
+        "pnl": round(equity - start, 2),
+        "pnl_pct": round(100.0 * (equity - start) / start, 2)
+        if start else None,
+        "btc_held": btc, "side": side,
+        "exposure_pct": round(100.0 * abs(btc * mark) / equity, 2)
+        if equity and mark else (0.0 if not btc else None),
+        "entry_price": entry, "mark_price": mark,
+        "unrealized": round(btc * (mark - entry), 2)
+        if btc and entry and mark else (0.0 if not btc else None),
+        "stop_level": stop, "stop_anchor": None,
+        "stop_distance_pct": stop_dist,
+        "trailing_active": bool(pos) and side != "FLAT",
+        "position_since": pos_since if side != "FLAT" else None,
+        "last_action": (("BUY" if last_fill[2] > 0 else "SELL")
+                        if last_fill else None),
+        "last_action_ts": last_fill[0] if last_fill else None,
+        "last_reason": last_fill[1] if last_fill else None,
+        "stance": (last_dec[2] if last_dec else
+                   ("PAPER" if state else "NOT SEEDED")),
+        "p_up": None,
+        "vision_ts": last_dec[0] if last_dec else None,
+        "closed_trades": n, "wins": len(wins), "losses": len(losses),
+        "win_rate": round(100.0 * len(wins) / n, 2) if n else None,
+        "profit_factor": (round(sum(wins) / abs(sum(losses)), 4)
+                          if wins and losses else None),
+        "expectancy": round(sum(pnls) / n, 2) if n else None,
+        "avg_win": round(sum(wins) / len(wins), 2) if wins else None,
+        "avg_loss": round(sum(losses) / len(losses), 2) if losses else None,
+        "payoff": (round((sum(wins) / len(wins))
+                         / abs(sum(losses) / len(losses)), 2)
+                   if wins and losses else None),
+        "best_trade": round(max(pnls), 2) if pnls else None,
+        "worst_trade": round(min(pnls), 2) if pnls else None,
+        "streak": streak,
+        "fees_total": round(sum(f[4] for f in fills), 2),
+        "drift_bps": None,
+        "max_drawdown": round(max_dd_usd, 2) if eq_rows else None,
+        "max_dd_pct": round(-dd_max, 2) + 0.0 if dd_max is not None else None,
+        "cur_drawdown": dd_now,
+        "dd_recovered": (dd_now == 0 if dd_now is not None else None),
+        "equity_curve": [[pt["t"], pt["equity"]]
+                         for pt in _downsample_curve(curve)],
+        "dd_curve": _downsample_pairs(
+            _compress_flat_runs(dd_curve), cap=20),
+        "recent_fills": [
+            _master_row_array(
+                {"ts": f[0],
+                 "action": "BUY" if f[2] > 0 else "SELL",
+                 "price": round(f[3], 2), "qty": round(abs(f[2]), 6),
+                 "reason": f[1]}, MASTER_FILL_COLS)
+            for f in reversed(fills[-5:])],
+        "recent_decisions": [
+            _master_row_array(
+                {"ts": d[0],
+                 "action": ("BUY" if d[1] > 0 else
+                            "SHORT" if d[1] < 0 else "HOLD"),
+                 "reason": d[3] or d[2], "p_up": None},
+                MASTER_DECISION_COLS)
+            for d in reversed(decs[-5:])],
+        "decision_log": [
+            _master_row_array(
+                {"ts": d[0], "close": None, "p_up": None,
+                 "stance": d[2],
+                 "action": ("BUY" if d[1] > 0 else
+                            "SHORT" if d[1] < 0 else "HOLD"),
+                 "taken": d[1] != 0, "reason": d[3] or d[2],
+                 "gate_proba": None, "gate_threshold": None,
+                 "gate_verdict": None, "pos_before": None,
+                 "pos_after": None, "equity": None,
+                 "stop_level": None, "exposure_pct": None},
+                MASTER_DECISION_LOG_COLS)
+            for d in decs[-4:]],
+        "latest_thought": None,
+        "top_gauges": [],
+        "health": {"last_candle_ts": state.get("last_processed"),
+                   "feed_as_of": state.get("last_processed")},
+    }
+
+
 def _master_gate_vetoes(db_path, limit: int = 8) -> list:
     """A gated book's newest gate decisions from its engine's
     own gate_decisions table (threshold carried per row as
@@ -5722,6 +5920,29 @@ def _master_weekhour(db_paths=None) -> dict:
                 pnl_total += c["pnl"]
         finally:
             con.close()
+    # Book #6 closed trades (own schema) join the fleet heatmap.
+    if db_paths is None and BOOK6_DB.exists():
+        try:
+            con = sqlite3.connect(f"file:{BOOK6_DB}?mode=ro", uri=True)
+            try:
+                rows6 = con.execute(
+                    "SELECT exit_ts, net_pnl FROM trades").fetchall()
+            finally:
+                con.close()
+            for close_ts, pnl in rows6:
+                dt = datetime.fromisoformat(close_ts).replace(
+                    tzinfo=timezone.utc).astimezone(det)
+                key = (dt.weekday(), dt.hour)
+                cell = cells.get(key)
+                if cell is None:
+                    cell = cells[key] = [0.0, 0, 0]
+                cell[0] += pnl
+                cell[1] += 1
+                cell[2] += 1 if pnl > 0 else 0
+                n += 1
+                pnl_total += pnl
+        except Exception:
+            pass
     return {
         "cells": [[d, h, round(v[0]), v[1], v[2]]
                   for (d, h), v in sorted(cells.items())],
@@ -5731,8 +5952,8 @@ def _master_weekhour(db_paths=None) -> dict:
 
 
 def build_master(include_vision: bool = True) -> dict:
-    """The master live-desk feed: Books #1/#2/#3/#4/#5 in one
-    payload (Book #5 joined 2026-11-12 on Kass's approval).
+    """The master live-desk feed: Books #1-#6 in one payload
+    (Book #5 joined 2026-11-12, Book #6 2026-12-19, Kass approvals).
     include_vision=False skips the (network + frame) vision
     builders (top_gauges is then empty). Either way, each book's
     p_up/vision_ts are that book's OWN recorded loop state -- the
@@ -5833,6 +6054,7 @@ def build_master(include_vision: bool = True) -> dict:
             include_vision=include_vision,
             vision_fn=lambda: _master_vision_champ(
                 fetch=shared_fetch)),
+        _master_book6(),
     ]
     race_bh = None
     try:

@@ -1512,22 +1512,28 @@ def main() -> dict:
                              pooled_base["paths_positive"]},
                "pre_gates": {}, "trials": {}, "gated_off": {}}
 
-    # ---- free pre-gates P0-P5
-    results["pre_gates"]["P0_placebo"] = pregate_p0(pool, base_full)
-    _ts(f"P0 adj2021={results['pre_gates']['P0_placebo']['placebo_adj_exp2021_r']:.4f} "
-        f"decision={results['pre_gates']['P0_placebo']['decision']}")
-    results["pre_gates"]["P1_drift"] = pregate_p1()
-    results["pre_gates"]["P2_duration_link"] = pregate_p2()
-    _ts(f"P2 unlock={results['pre_gates']['P2_duration_link']['unlock_T2_T3']} "
-        f"{results['pre_gates']['P2_duration_link']['direction']}")
-    results["pre_gates"]["P3_washout_event"] = pregate_p3()
-    results["pre_gates"]["P4_short_funnel"] = pregate_p4()
-    p5, ameta_path0 = pregate_p5(pool, base_path0)
-    results["pre_gates"]["P5_base_vs_ameta"] = p5
-    _ts("pre-gates done")
-    # checkpoint pre-gates before trials
-    (CACHE / "pre_gates.json").write_text(
-        json.dumps(results["pre_gates"], indent=1, default=str))
+    # ---- free pre-gates P0-P5 (checkpoint cache: deterministic,
+    # written by the first completed pre-gate pass)
+    _pg_cache = CACHE / "pre_gates.json"
+    if _pg_cache.exists():
+        results["pre_gates"] = json.loads(_pg_cache.read_text())
+        _ts("pre-gates from checkpoint cache")
+    else:
+        results["pre_gates"]["P0_placebo"] = pregate_p0(pool, base_full)
+        _ts(f"P0 adj2021={results['pre_gates']['P0_placebo']['placebo_adj_exp2021_r']:.4f} "
+            f"decision={results['pre_gates']['P0_placebo']['decision']}")
+        results["pre_gates"]["P1_drift"] = pregate_p1()
+        results["pre_gates"]["P2_duration_link"] = pregate_p2()
+        _ts(f"P2 unlock={results['pre_gates']['P2_duration_link']['unlock_T2_T3']} "
+            f"{results['pre_gates']['P2_duration_link']['direction']}")
+        results["pre_gates"]["P3_washout_event"] = pregate_p3()
+        results["pre_gates"]["P4_short_funnel"] = pregate_p4()
+        p5, ameta_path0 = pregate_p5(pool, base_path0)
+        results["pre_gates"]["P5_base_vs_ameta"] = p5
+        _ts("pre-gates done")
+        # checkpoint pre-gates before trials
+        (CACHE / "pre_gates.json").write_text(
+            json.dumps(results["pre_gates"], indent=1, default=str))
 
     p0_freeze = results["pre_gates"]["P0_placebo"]["decision"] == \
         "freeze_T1_T3"
@@ -1801,7 +1807,7 @@ def main() -> dict:
                                < daily["prior100_low_close"]).fillna(False)
     sig_days = np.where(sig_mask.to_numpy(bool))[0]
     t5_trades, t5_blocked = daily_short_sim(sig_days.tolist())
-    pool_days = np.where(dev_day_mask.to_numpy(bool)
+    pool_days = np.where(np.asarray(dev_day_mask, bool)
                          & daily["atr14"].notna().to_numpy())[0]
     G["daily_placebo_pool"], G["daily_placebo_k"] = pool_days, len(sig_days)
     draws5 = pool.map(_placebo_daily_task, range(1000))
