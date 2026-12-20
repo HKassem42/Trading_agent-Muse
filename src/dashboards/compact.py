@@ -2338,8 +2338,25 @@ def _champ_votes_block() -> dict | None:
         return {"run": payload["run"], "sha": payload.get("sha"),
                 "crowned_at": payload.get("crowned_at"),
                 "exported_at": payload.get("exported_at"),
+                "dropped": payload.get("dropped"),
                 "n": len(rows), "from": rows[0][0],
                 "to": rows[-1][0], "rows": rows}
+    except Exception:
+        return None
+
+
+def _champ_votes_status_block() -> dict | None:
+    """data/champion_votes_status.json verbatim (2026-12-20
+    repair): export success/failure + reason, so a guarded
+    failure is visible in the feed, never silent."""
+    try:
+        status = json.loads(
+            (ROOT / "data" / "champion_votes_status.json")
+            .read_text())
+        if not isinstance(status, dict) or "ok" not in status:
+            return None
+        return {k: status.get(k) for k in
+                ("ok", "run", "n", "dropped", "error", "at")}
     except Exception:
         return None
 
@@ -2398,6 +2415,7 @@ def build_training_evidence(runs_desc: list[dict] | None = None) -> dict:
         "rescore": rescore,
         "funnel": funnel,
         "champ_votes": _champ_votes_block(),
+        "champ_votes_status": _champ_votes_status_block(),
         # Per-run swept values: the nightly writer records no swept
         # parameter per study run (study configs ride the models
         # index cfg text only) -- null until the writer records
