@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-20T17:00:00",
+ "as_of": "2026-12-20T18:00:00",
  "status": "paper",
  "desk": {
   "book": 6,
@@ -8,7 +8,7 @@
   "variant": "ungated-base-longonly",
   "mode": "paper"
  },
- "btc_price": 46679.22,
+ "btc_price": 46837.04,
  "equity": 100000.0,
  "cash": 100000.0,
  "btc": 0.0,
@@ -29,13 +29,13 @@
  "q_threshold": null,
  "q_coverage": null,
  "last_decision": {
-  "decision_ts": "2026-12-20T12:00:00",
+  "decision_ts": "2026-12-20T18:00:00",
   "side": 0,
   "q": null,
   "verdict": "flat",
   "reason": "no_candidate"
  },
- "n_decisions": 4,
+ "n_decisions": 5,
  "n_candidates": 0,
  "g1": {
   "verdict": "FAILED",
@@ -56,7 +56,7 @@
   "max": 150
  },
  "proof": {
-  "forward_days": 0.96,
+  "forward_days": 1.0,
   "provisional_crown_days": 45,
   "closed_trades": 0,
   "expectancy_r": null,
@@ -166,6 +166,10 @@
   },
   {
    "t": "2026-12-20T17:00:00",
+   "equity": 100000.0
+  },
+  {
+   "t": "2026-12-20T18:00:00",
    "equity": 100000.0
   }
  ],
