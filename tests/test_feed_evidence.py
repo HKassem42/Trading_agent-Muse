@@ -159,6 +159,64 @@ def test_export_champion_votes_excludes_precrown_and_caps(tmp_path,
         pd.Timestamp("2026-11-23 15:00", tz="UTC").timestamp())
 
 
+def test_export_champion_votes_naive_index_production_shape(
+        tmp_path, monkeypatch):
+    # Production fetch_klines index is tz-NAIVE UTC (tz_localize(None)
+    # in both adapters); crowned_at is tz-aware. 2026-12-20 failure:
+    # comparing them raised TypeError every retrain, guarded silent.
+    monkeypatch.setattr(nightly, "champion_holdout_frame",
+                        lambda df, hold, meta: (hold[["target"]], "ha10"))
+    idx = pd.date_range("2026-11-23 00:00", periods=20, freq="h")
+    sup = pd.DataFrame({"target": [i % 2 for i in range(20)]}, index=idx)
+    out = tmp_path / "champion_votes.json"
+    meta = {"run_id": 152, "crowned_at": "2026-11-23T05:30:27+00:00"}
+    summary = nightly.export_champion_votes(
+        None, sup, meta, _FakeModel(), out, sha="x")
+    rows = json.loads(out.read_text())["rows"]
+    assert summary["n"] == 14  # 06:00..19:00, pre-crown excluded
+    assert rows[0][0] == int(
+        pd.Timestamp("2026-11-23 06:00", tz="UTC").timestamp())
+
+
+def test_export_champion_votes_drops_nan_inf_rows_counted(
+        tmp_path, monkeypatch):
+    def frame(df, hold, meta):
+        X = hold[["target"]].astype(float).copy()
+        X.iloc[2, 0] = np.nan
+        X.iloc[5, 0] = np.inf
+        return X, "ha10"
+    monkeypatch.setattr(nightly, "champion_holdout_frame", frame)
+    out = tmp_path / "champion_votes.json"
+    meta = {"run_id": 152, "crowned_at": "2026-11-23T05:30:27+00:00"}
+    summary = nightly.export_champion_votes(
+        None, _sup(10), meta, _FakeModel(), out, sha="x")
+    payload = json.loads(out.read_text())
+    assert summary["n"] == 8
+    assert summary["dropped"] == 2
+    assert payload["dropped"] == 2
+    epochs = [r[0] for r in payload["rows"]]
+    base = int(pd.Timestamp("2026-11-23 06:00", tz="UTC").timestamp())
+    assert base + 2 * 3600 not in epochs
+    assert base + 5 * 3600 not in epochs
+
+
+def test_vote_export_status_records_failure_reason(tmp_path):
+    path = tmp_path / "champion_votes_status.json"
+    nightly.write_vote_export_status(
+        path, ok=False, run=152,
+        error="TypeError: Invalid comparison")
+    status = json.loads(path.read_text())
+    assert status["ok"] is False
+    assert status["run"] == 152
+    assert "TypeError" in status["error"]
+    assert status["at"]
+    nightly.write_vote_export_status(path, ok=True, run=152, n=600,
+                                     dropped=2)
+    status = json.loads(path.read_text())
+    assert status["ok"] is True and status["n"] == 600
+    assert status["dropped"] == 2 and status["error"] is None
+
+
 def test_export_champion_votes_no_crown_date_no_file(tmp_path):
     out = tmp_path / "champion_votes.json"
     summary = nightly.export_champion_votes(
