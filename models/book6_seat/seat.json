@@ -25,7 +25,7 @@
  },
  "config": {
   "fee": 0.0015,
-  "risk_per_r": 0.01,
+  "risk_per_r": 0.005,
   "r_floor": 0.02,
   "max_exposure": 0.75
  },
@@ -54,13 +54,13 @@
   "candidate_rate": 0.06130702038175348,
   "long_share": 0.6068601583113457
  },
- "seat_hash": "b41ee2e8713cc32d2539046a41ac91fb1836c73bffda8be2c5db0dc25074e77c",
+ "seat_hash": "ea9448046c81eb4ae4b72efdabc7d58dde0c82779a167f6e36e7fc22e07710a0",
  "anchor": "2026-12-19T18:00:00",
  "status": "provisional-by-Kass-ruling",
  "seated": {
   "by": "Kass ruling",
-  "at": "2026-12-19T11:01:53-05:00",
-  "note": "Ungated base seated at 1% risk/R despite flag (explicit approval). Long/flat final; shorts failed ladder. G1 record stands; proof meter honest."
+  "at": "2026-12-19T19:16:17-05:00",
+  "note": "Risk dropped 1%/R -> 0.5%/R (Claude recalibration: planned worst case 16-22R; default 0.5 until forward proof). Ungated base long/flat provisional; anchor unchanged 2026-12-19T18:00Z; flat, no fills, reseed replays identical history."
  },
  "shorts": {
   "enabled": false,
