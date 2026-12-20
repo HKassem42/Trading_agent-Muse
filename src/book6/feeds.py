@@ -94,8 +94,8 @@ def _proof(eng, summary, trades):
         "total_r": round(float(np.sum(rs)), 4) if rs else None,
         "luck_line_dsr": eng.seat["g1"]["dsr_gate"],
         "dsr_approx": eng.seat["g1"]["dsr_approx"],
-        "note": "Forward proof starts only if Kass seats the book; "
-                "shadow days do not count toward the 45.",
+        "note": "Forward proof counts from the seat anchor; "
+                "provisional by Kass ruling, G1 record stands.",
     }
 
 
@@ -146,7 +146,7 @@ def build_all(eng, trial_ledger_path=TRIAL_LEDGER, champ_db=CHAMP_DB):
         "anchor": summary["anchor"],
         "q": last_dec["q"] if last_dec else None,
         "q_threshold": last_dec["threshold"] if last_dec else None,
-        "q_coverage": eng.seat["meta"]["coverage"],
+        "q_coverage": eng.seat["meta"].get("coverage"),
         "last_decision": ({k: last_dec[k] for k in
                            ("decision_ts", "side", "q", "verdict",
                             "reason")} if last_dec else None),
@@ -285,7 +285,7 @@ def _race(eng, summary, equity_rows, champ_db):
 
     return {
         "start": summary["anchor"], "desk": _desk(eng),
-        "b6": {"label": "Book #6 (shadow, flat seed)",
+        "b6": {"label": f"Book #6 ({summary['mode']}, {summary['variant']})",
                **head(summary["equity"]), "curve": b6_curve},
         "placebo": {"label": "Random-entry placebo (simulated, same "
                              "exits/fees, seed 6)",

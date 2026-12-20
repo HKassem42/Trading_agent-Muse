@@ -296,26 +296,72 @@ def export_champion_votes(df, sup: pd.DataFrame, meta: dict, model,
     crown_ts = pd.Timestamp(crowned_at)
     if crown_ts.tzinfo is None:
         crown_ts = crown_ts.tz_localize("UTC")
-    since = sup[sup.index >= crown_ts]
+    # Production candle index is tz-NAIVE UTC (both adapters
+    # tz_localize(None)); comparing it to the tz-aware crowned_at
+    # raised TypeError every retrain and the guard swallowed it
+    # (2026-12-20). Normalize the crown stamp to the index's own
+    # convention: naive index = naive UTC.
+    if getattr(sup.index, "tz", None) is None:
+        crown_cmp = crown_ts.tz_localize(None)
+    else:
+        crown_cmp = crown_ts.tz_convert(sup.index.tz)
+    since = sup[sup.index >= crown_cmp]
     if len(since) == 0:
         return None
     frame, _tag = champion_holdout_frame(df, since, meta)
+    # Drop non-finite feature rows honestly (gap / zero-price
+    # candles poison divisions) and count them -- never fabricate
+    # a vote for a candle the frame cannot describe.
+    finite = np.isfinite(
+        frame.to_numpy(dtype=float)).all(axis=1)
+    dropped = int((~finite).sum())
+    since = since[finite]
+    frame = frame[finite]
+    if len(since) == 0:
+        return None
     votes = np.asarray(model.predict_proba(frame)[:, 1], dtype=float)
     y = since["target"].astype(int).to_numpy()
-    rows = [[int(ts.timestamp()), round(float(p), 4), int(t)]
+
+    def _epoch(ts) -> int:
+        # Naive stamps are UTC by production convention; never let
+        # the runner's local zone shift the epoch.
+        if ts.tzinfo is None:
+            ts = ts.tz_localize("UTC")
+        return int(ts.timestamp())
+
+    rows = [[_epoch(ts), round(float(p), 4), int(t)]
             for ts, p, t in zip(since.index, votes, y)]
     rows = rows[-cap:]
     payload = {"run": run_id, "sha": sha,
                "crowned_at": str(crowned_at),
                "exported_at": datetime.now(timezone.utc).isoformat(
                    timespec="seconds"),
+               "dropped": dropped,
                "rows": rows}
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(out_path.suffix + ".tmp")
     tmp.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
     tmp.replace(out_path)
-    return {"run": run_id, "n": len(rows),
+    return {"run": run_id, "n": len(rows), "dropped": dropped,
             "from": rows[0][0], "to": rows[-1][0]}
+
+
+def write_vote_export_status(path: Path, ok: bool, run=None,
+                             n=None, dropped=None,
+                             error=None) -> None:
+    """Record the vote export outcome into state (2026-12-20
+    repair): a guarded failure must never again be silent -- the
+    only record was an unreadable Actions-log WARNING. Written on
+    success AND failure; state-synced via optional_whitelist and
+    surfaced in the evidence feed."""
+    payload = {"ok": bool(ok), "run": run, "n": n,
+               "dropped": dropped, "error": error,
+               "at": datetime.now(timezone.utc).isoformat(
+                   timespec="seconds")}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
+    tmp.replace(path)
 
 
 def stacker_run_metrics(challenger_acc, champion_acc,
@@ -1087,10 +1133,26 @@ def main() -> None:
             DATA / "champion_votes.json",
             sha=champ_stacker_sha)
         print(f"champion votes export: {_export}", flush=True)
+        write_vote_export_status(
+            DATA / "champion_votes_status.json",
+            ok=_export is not None,
+            run=(champ_meta or {}).get("run_id"),
+            n=(_export or {}).get("n"),
+            dropped=(_export or {}).get("dropped"),
+            error=None if _export is not None else
+            "export returned None (missing crowned_at/run_id "
+            "or empty since-crowning window)")
     except Exception as e:
         print(f"WARNING: champion vote export failed "
               f"({type(e).__name__}: {e}); retrain unaffected",
               flush=True)
+        try:
+            write_vote_export_status(
+                DATA / "champion_votes_status.json", ok=False,
+                run=(champ_meta or {}).get("run_id"),
+                error=f"{type(e).__name__}: {e}")
+        except Exception:
+            pass
 
     # -- PPO challenger (warm-started) --
     # Trains ONLY on train_sup, with cross-fitted (out-of-fold) stacker

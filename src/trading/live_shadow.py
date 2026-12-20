@@ -792,9 +792,39 @@ def run_once(cfg: ShadowConfig = DEFAULT_CONFIG, fetch=None,
             break
         srow = scored_frame.loc[ts, columns]
         if srow.isna().any():
+            # Outage candle (2026-12-19 maintenance flat candles made
+            # EMV NaN for ~14h): breaking here froze the book with
+            # its stop unchecked for the whole NaN stretch. Hold
+            # through instead -- no vote, no entry/exit decision,
+            # but the protective stop is checked and the candle is
+            # recorded, so the book resumes cleanly when the frame
+            # heals. Nothing is imputed.
             print(f"candle {ts} has NaN seat-frame features; "
-                  f"stopping shadow run here", flush=True)
-            break
+                  f"holding through (stop check only)", flush=True)
+            price = float(row["close"])
+            last_price = price
+            ts_s = ts.isoformat()
+            ctx = json.dumps({
+                "f": [round(float(frow[c]), 4)
+                      for c in FEATURE_COLUMNS],
+                "p": state.get("last_p_up"), "eyes": _eyes_tag(man),
+                "nan_hold": True})
+            broker.check_stop(price, ts=ts_s, low=float(row["low"]),
+                              high=float(row["high"]), context=ctx)
+            broker.snapshot(ts_s, price)
+            state["last_ts"] = ts_s
+            state["last_stance"] = "hold"
+            state["cash"] = broker.cash
+            state["btc"] = broker.btc
+            state["entry_price"] = broker.entry_price
+            state["last_entry_price"] = broker.entry_price
+            state["entry_atr_pct"] = broker.entry_atr_pct
+            state["high_water"] = broker.high_water
+            state["low_water"] = broker.low_water
+            state["stop_anchor"] = broker.stop_anchor
+            save_state(cfg, state)
+            processed += 1
+            continue
         p_up = champion2_vote(stacker, scored_frame, ts, columns)
         price = float(row["close"])
         last_price = price
@@ -833,17 +863,20 @@ def run_once(cfg: ShadowConfig = DEFAULT_CONFIG, fetch=None,
         grow = None
         if gate_cfg is not None and action in (1, 3):
             if atr_pct is None:
+                # No exact gate vector: veto the entry below rather
+                # than freeze the book (outage NaNs, 2026-12-19).
                 print(f"candle {ts} has no finite atr_pct_raw; "
-                      f"the gate vector cannot be built exactly "
-                      f"-- stopping shadow run here", flush=True)
-                break
-            if gate_frame is None:
-                gate_frame, _gate_built = gate_frame_builder(raw)
-            grow = gate_frame.loc[ts, gate_cols]
-            if grow.isna().any():
-                print(f"candle {ts} has NaN gate-frame features; "
-                      f"stopping shadow run here", flush=True)
-                break
+                      f"gate unavailable, entry will be vetoed",
+                      flush=True)
+            else:
+                if gate_frame is None:
+                    gate_frame, _gate_built = gate_frame_builder(raw)
+                grow = gate_frame.loc[ts, gate_cols]
+                if grow.isna().any():
+                    print(f"candle {ts} has NaN gate-frame features; "
+                          f"gate unavailable, entry will be vetoed",
+                          flush=True)
+                    grow = None
         pos_before = broker.btc
         stop_fill = broker.check_stop(
             price, ts=ts_s, low=float(row["low"]),
@@ -859,7 +892,11 @@ def run_once(cfg: ShadowConfig = DEFAULT_CONFIG, fetch=None,
         gate_p = None
         gate_verdict = None
         vetoed = False
-        if side != 0:
+        if side != 0 and grow is None:
+            gate_verdict = "VETOED"
+            vetoed = True
+            vetoes += 1
+        elif side != 0:
             gate_p = gate_proba(
                 gate_model, grow.to_numpy(dtype=float), p_up,
                 float(frow["atr_rel"]), float(frow["volatility_21"]),

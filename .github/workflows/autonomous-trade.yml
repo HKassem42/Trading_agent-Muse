@@ -97,7 +97,11 @@ jobs:
             --feeds-dir "$GITHUB_WORKSPACE/state/feeds"
 
       - name: Sync state out and commit the state branch
-        if: steps.engine.outcome == 'success' || steps.engine.outcome == 'failure'
+        # always() is load-bearing: without a status function GitHub
+        # ANDs an implicit success(), skipping the state commit
+        # exactly when the engine exits 1 (2026-12-19 writer stall:
+        # books processed and feeds regenerated, nothing committed).
+        if: always() && (steps.engine.outcome == 'success' || steps.engine.outcome == 'failure')
         run: |
           bash work/scripts/autonomous/state_sync.sh out "$GITHUB_WORKSPACE/work" "$GITHUB_WORKSPACE/state"
           cd state

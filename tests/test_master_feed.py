@@ -39,7 +39,7 @@ def test_master_totals_equal_per_book_snapshots():
     snapshot values built in the same process -- no forked math."""
     m = _master()
     assert [b["id"] for b in m["books"]] == [
-        "book1", "book2", "book3", "book4", "book5"]
+        "book1", "book2", "book3", "book4", "book5", "book6"]
     paths = [("book1", None, None),
              ("book2", compact.SHADOW_DB, compact.SHADOW_STATE),
              ("book3", compact.GATED_DB, compact.GATED_STATE),
@@ -47,7 +47,7 @@ def test_master_totals_equal_per_book_snapshots():
              ("book5", compact.CHAMP_DB, compact.CHAMP_STATE)]
     total_eq = 0.0
     total_pnl = 0.0
-    for book, (bid, db, st) in zip(m["books"], paths):
+    for book, (bid, db, st) in zip(m["books"][:5], paths):
         s = (snapshot.build_trading_snapshot()
              if db is None else
              snapshot.build_trading_snapshot(db_path=db, state_path=st))
@@ -62,6 +62,8 @@ def test_master_totals_equal_per_book_snapshots():
         assert book["win_rate"] == s["trade_stats"]["win_pct"], bid
         total_eq += s["equity"]
         total_pnl += book["pnl"]
+    total_eq += m["books"][5]["equity"]
+    total_pnl += m["books"][5]["pnl"]
     assert m["combined"]["equity"] == round(total_eq, 2)
     assert m["combined"]["pnl"] == round(total_pnl, 2)
     assert m["btc"]["price"] == m["books"][0]["mark_price"]
@@ -69,7 +71,7 @@ def test_master_totals_equal_per_book_snapshots():
 
 def test_master_identities_derive_from_manifests():
     m = _master()
-    b1, b2, b3, b4, b5 = m["books"]
+    b1, b2, b3, b4, b5, b6 = m["books"]
     seat = compact._seat_manifest()["seat"]
     assert b1["identity"]["brain_run"] == seat["ppo"]["run_id"] == 44
     assert b1["identity"]["eyes_run"] == seat["stacker"]["run_id"] == 40
@@ -977,6 +979,20 @@ def test_master_weekhour_matches_closed_trades():
                 exp_pnl += c["pnl"]
         finally:
             con.close()
+    if compact.BOOK6_DB.exists():
+        con = sqlite3.connect(compact.BOOK6_DB)
+        try:
+            for close_ts, pnl in con.execute(
+                    "SELECT exit_ts, net_pnl FROM trades"):
+                dt = datetime.fromisoformat(close_ts).replace(
+                    tzinfo=timezone.utc).astimezone(det)
+                key = (dt.weekday(), dt.hour)
+                cell = expect.setdefault(key, [0.0, 0, 0])
+                cell[0] += pnl; cell[1] += 1
+                cell[2] += 1 if pnl > 0 else 0
+                exp_n += 1; exp_pnl += pnl
+        finally:
+            con.close()
     assert wh["n"] == exp_n
     assert wh["pnl"] == round(exp_pnl)
     assert sum(c[3] for c in wh["cells"]) == exp_n == wh["n"]
@@ -1005,3 +1021,70 @@ def test_master_weekhour_bounded():
     assert wh_bytes <= 168 * 22 + 64, f"weekhour bytes={wh_bytes}"
     payload = json.dumps(m, separators=(",", ":"))
     assert len(payload) < 31_000, f"master no-vision bytes={len(payload)}"
+
+
+def test_master_book6_block_from_own_db(tmp_path, monkeypatch):
+    """Book #6 joins Master (2026-12-19): block built from its OWN
+    DB/state/seat (different schema), teal, same panel shape; books
+    1-5 untouched. Synthetic: 1 closed win, flat, equity curve."""
+    db = tmp_path / "paper_book6.db"
+    con = sqlite3.connect(db)
+    con.executescript(
+        "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);"
+        "CREATE TABLE decisions(decision_ts TEXT PRIMARY KEY, side INT,"
+        " q REAL, threshold REAL, verdict TEXT, reason TEXT,"
+        " features_json TEXT);"
+        "CREATE TABLE fills(ts TEXT, kind TEXT, qty_signed REAL,"
+        " price REAL, fee REAL);"
+        "CREATE TABLE trades(decision_ts TEXT, entry_ts TEXT,"
+        " exit_ts TEXT, side INT, entry_price REAL, exit_price REAL,"
+        " qty REAL, tranches INT, r_multiple REAL, net_pnl REAL,"
+        " fees REAL, exit_reason TEXT);"
+        "CREATE TABLE equity(ts TEXT PRIMARY KEY, equity REAL,"
+        " cash REAL, btc REAL, price REAL);")
+    con.execute("INSERT INTO meta VALUES('anchor','2026-12-19T18:00:00')")
+    con.execute("INSERT INTO decisions VALUES('2026-12-19T18:00:00',1,"
+                "NULL,NULL,'candidate','trend',?)",
+                (json.dumps({"er72": 0.42, "donchian72_pos": 0.85}),))
+    con.execute("INSERT INTO fills VALUES('2026-12-19T19:00:00','entry',"
+                "0.5,46000,34.5)")
+    con.execute("INSERT INTO fills VALUES('2026-12-20T19:00:00','exit',"
+                "-0.5,47000,35.25)")
+    con.execute("INSERT INTO trades VALUES('2026-12-19T18:00:00',"
+                "'2026-12-19T19:00:00','2026-12-20T19:00:00',1,46000,"
+                "47000,0.5,1,0.43,430.25,69.75,'trail')")
+    for ts, eq, cash, btc, px in [
+            ("2026-12-19T18:00:00", 100000.0, 100000.0, 0.0, 46000.0),
+            ("2026-12-19T19:00:00", 99965.5, 76965.5, 0.5, 46000.0),
+            ("2026-12-20T19:00:00", 100430.25, 100430.25, 0.0, 47000.0)]:
+        con.execute("INSERT INTO equity VALUES(?,?,?,?,?)",
+                    (ts, eq, cash, btc, px))
+    con.commit(); con.close()
+    state = tmp_path / "book6_state.json"
+    state.write_text(json.dumps({
+        "book": 6, "mode": "paper", "variant": "ungated-base-longonly",
+        "anchor": "2026-12-19T18:00:00",
+        "last_processed": "2026-12-20T19:00:00", "equity": 100430.25,
+        "cash": 100430.25, "btc": 0.0, "btc_price": 47000.0,
+        "position": None, "n_decisions": 1, "n_candidates": 1,
+        "seat_hash": "b41ee2e8713cc32d"}))
+    seat = tmp_path / "seat.json"
+    seat.write_text(json.dumps({
+        "book": 6, "name": "Book #6 — ungated base trend (provisional, long/flat)",
+        "color": "#14b8a6", "variant": "ungated-base-longonly",
+        "mode": "paper", "initial_equity": 100000.0,
+        "anchor": "2026-12-19T18:00:00", "status": "provisional-by-Kass-ruling",
+        "config": {"risk_per_r": 0.01}}))
+    monkeypatch.setattr(compact, "BOOK6_DB", db)
+    monkeypatch.setattr(compact, "BOOK6_STATE", state)
+    monkeypatch.setattr(compact, "BOOK6_SEAT", seat)
+    b = compact._master_book6()
+    assert b["id"] == "book6" and b["color"] == "#14b8a6"
+    assert b["equity"] == 100430.25 and b["pnl"] == 430.25
+    assert b["side"] == "FLAT" and b["closed_trades"] == 1
+    assert b["wins"] == 1 and b["win_rate"] == 100.0
+    assert b["equity_curve"][-1] == ["2026-12-20T19:00:00", 100430.25]
+    assert b["fees_total"] == 69.75 and b["p_up"] is None
+    assert b["identity"]["variant"] == "ungated-base-longonly"
+    # bounded sections
+    assert len(b["recent_fills"]) <= 5 and len(b["decision_log"]) <= 4
