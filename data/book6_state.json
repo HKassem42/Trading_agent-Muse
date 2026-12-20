@@ -1,0 +1,19 @@
+{
+ "book": 6,
+ "mode": "paper",
+ "variant": "ungated-base-longonly",
+ "anchor": "2026-12-19T18:00:00",
+ "last_processed": "2026-12-19T23:00:00",
+ "equity": 100000.0,
+ "cash": 100000.0,
+ "btc": 0.0,
+ "btc_price": 47045.29,
+ "position": null,
+ "n_decisions": 1,
+ "n_candidates": 0,
+ "n_fills": 0,
+ "n_trades": 0,
+ "blocked": {},
+ "seat_hash": "ea9448046c81eb4ae4b72efdabc7d58dde0c82779a167f6e36e7fc22e07710a0",
+ "g1_verdict": "FAILED"
+}

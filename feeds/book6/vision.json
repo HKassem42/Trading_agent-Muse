@@ -16,20 +16,20 @@
   [
    "ha6_run",
    "HA 6h run",
-   null,
-   null
+   5.0,
+   5.0
   ],
   [
    "ha6_body",
    "HA 6h body",
-   null,
-   null
+   0.3825,
+   0.3825
   ],
   [
    "ha6_flips24",
    "HA 6h flips (24)",
-   null,
-   null
+   3.0,
+   3.0
   ],
   [
    "ha1d_run",
@@ -52,68 +52,68 @@
   [
    "ema24_dist_atr",
    "EMA24 distance (ATR)",
-   null,
-   null
+   1.3883,
+   1.3883
   ],
   [
    "ema72_dist_atr",
    "EMA72 distance (ATR)",
-   null,
-   null
+   3.6741,
+   3.6741
   ],
   [
    "ema168_dist_atr",
    "EMA168 distance (ATR)",
-   null,
-   null
+   3.1737,
+   3.1737
   ],
   [
    "donchian72_pos",
    "Donchian 72h position",
-   null,
-   null
+   0.9444,
+   0.9444
   ],
   [
    "er24",
    "Efficiency 24h",
-   null,
-   null
+   0.4235,
+   0.4235
   ],
   [
    "er72",
    "Efficiency 72h",
-   null,
-   null
+   0.277,
+   0.277
   ],
   [
    "ret1_volnorm",
    "Return 1h (vol-norm)",
-   null,
-   null
+   0.0,
+   0.0
   ],
   [
    "ret4_volnorm",
    "Return 4h (vol-norm)",
-   null,
-   null
+   -0.168,
+   -0.168
   ],
   [
    "ret24_volnorm",
    "Return 24h (vol-norm)",
-   null,
-   null
+   1.0164,
+   1.0164
   ],
   [
    "ret72_volnorm",
    "Return 72h (vol-norm)",
-   null,
-   null
+   1.775,
+   1.775
   ],
   [
    "rsi6h",
    "RSI 6h",
-   null,
-   null
+   56.8489,
+   56.8489
   ],
   [
    "rsi1d",
@@ -124,32 +124,32 @@
   [
    "rv24_pct",
    "Realized vol 24h pct",
-   null,
-   null
+   0.7053,
+   0.7053
   ],
   [
    "rv168_pct",
    "Realized vol 168h pct",
-   null,
-   null
+   0.8729,
+   0.8729
   ],
   [
    "rv_ratio",
    "Vol ratio",
-   null,
-   null
+   0.7418,
+   0.7418
   ],
   [
    "atr_over_fee",
    "ATR / fee",
-   null,
-   null
+   4.813,
+   4.813
   ],
   [
    "vol_z_how",
    "Volume z (hour-of-week)",
-   null,
-   null
+   -5.8168,
+   -5.8168
   ],
   [
    "cal_sin",
@@ -166,14 +166,14 @@
   [
    "dvol_z",
    "DVOL z (gated)",
-   null,
-   null
+   0.1986,
+   0.1986
   ],
   [
    "dvol_chg_24h",
    "DVOL change 24h (gated)",
-   null,
-   null
+   1.62,
+   1.62
   ]
  ]
 }
