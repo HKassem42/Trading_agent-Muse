@@ -2602,5 +2602,67 @@
    "short_path0_total_r": 0.0,
    "short_path0_from2021_expectancy_r": null
   }
+ },
+ {
+  "trial_id": 61,
+  "ts_utc": "2026-12-20T14:32:02.321099+00:00",
+  "description": "gemini A DI veto q90 causal expanding core23 sequential",
+  "config": {
+   "batch": "gemini-trials-2026-12-20",
+   "trial": "A_di_veto",
+   "features": [
+    "ha6_run",
+    "ha6_body",
+    "ha6_flips24",
+    "ha1d_run",
+    "ha1d_body",
+    "ha1d_flips24",
+    "ema24_dist_atr",
+    "ema72_dist_atr",
+    "ema168_dist_atr",
+    "donchian72_pos",
+    "er24",
+    "er72",
+    "ret1_volnorm",
+    "ret4_volnorm",
+    "ret24_volnorm",
+    "ret72_volnorm",
+    "rsi6h",
+    "rsi1d",
+    "rv24_pct",
+    "rv168_pct",
+    "rv_ratio",
+    "atr_over_fee",
+    "vol_z_how"
+   ],
+   "min_ref": 30,
+   "threshold": "q90 reference LOO DI",
+   "reference": "causal expanding base long candidates",
+   "scaling": "median impute + MinMax(-1,1) fit reference, no clip",
+   "rule": {
+    "donchian_hi": 0.8,
+    "er72_min": 0.3
+   },
+   "fee": 0.0015,
+   "longonly": true,
+   "risk_per_r": 0.005,
+   "dev": [
+    "2018-01-01 00:00:00",
+    "2026-06-18 18:00:00"
+   ],
+   "lockbox_start": "2026-06-19 00:00:00",
+   "placebo_b": 1000,
+   "placebo_seed": 20261220
+  },
+  "config_hash": "d95a016b5a7ca61c",
+  "metrics": {
+   "n_vetoes": 63,
+   "delta_total_r": 5.668226233299457,
+   "placebo_p": 0.08691308691308691,
+   "di_total_r": 52.47832807062036,
+   "base_total_r": 46.8101018373209,
+   "statistical_bar_pass": false,
+   "crown_eligible": false
+  }
  }
 ]
