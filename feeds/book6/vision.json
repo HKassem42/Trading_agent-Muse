@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-24T00:00:00",
+ "ts": "2026-12-24T06:00:00",
  "desk": {
   "book": 6,
   "name": "Book #6 \u2014 ungated base trend (provisional, long/flat)",
@@ -16,20 +16,20 @@
   [
    "ha6_run",
    "HA 6h run",
-   1.0,
-   1.0
+   2.0,
+   2.0
   ],
   [
    "ha6_body",
    "HA 6h body",
-   0.3202,
-   0.3202
+   0.3641,
+   0.3641
   ],
   [
    "ha6_flips24",
    "HA 6h flips (24)",
-   6.0,
-   6.0
+   5.0,
+   5.0
   ],
   [
    "ha1d_run",
@@ -52,68 +52,68 @@
   [
    "ema24_dist_atr",
    "EMA24 distance (ATR)",
-   0.3346,
-   0.3346
+   1.7706,
+   1.7706
   ],
   [
    "ema72_dist_atr",
    "EMA72 distance (ATR)",
-   1.4188,
-   1.4188
+   2.996,
+   2.996
   ],
   [
    "ema168_dist_atr",
    "EMA168 distance (ATR)",
-   1.858,
-   1.858
+   3.6162,
+   3.6162
   ],
   [
    "donchian72_pos",
    "Donchian 72h position",
-   0.508,
-   0.508
+   0.6431,
+   0.6431
   ],
   [
    "er24",
    "Efficiency 24h",
-   0.2377,
-   0.2377
+   0.2044,
+   0.2044
   ],
   [
    "er72",
    "Efficiency 72h",
-   0.0355,
-   0.0355
+   0.119,
+   0.119
   ],
   [
    "ret1_volnorm",
    "Return 1h (vol-norm)",
-   -0.0019,
-   -0.0019
+   1.6711,
+   1.6711
   ],
   [
    "ret4_volnorm",
    "Return 4h (vol-norm)",
-   -0.042,
-   -0.042
+   0.9729,
+   0.9729
   ],
   [
    "ret24_volnorm",
    "Return 24h (vol-norm)",
-   -0.5985,
-   -0.5985
+   0.3967,
+   0.3967
   ],
   [
    "ret72_volnorm",
    "Return 72h (vol-norm)",
-   0.2165,
-   0.2165
+   0.7166,
+   0.7166
   ],
   [
    "rsi6h",
    "RSI 6h",
-   55.5508,
-   55.5508
+   59.3708,
+   59.3708
   ],
   [
    "rsi1d",
@@ -124,56 +124,56 @@
   [
    "rv24_pct",
    "Realized vol 24h pct",
-   0.66,
-   0.66
+   0.5639,
+   0.5639
   ],
   [
    "rv168_pct",
    "Realized vol 168h pct",
-   0.8868,
-   0.8868
+   0.8778,
+   0.8778
   ],
   [
    "rv_ratio",
    "Vol ratio",
-   0.6533,
-   0.6533
+   0.5606,
+   0.5606
   ],
   [
    "atr_over_fee",
    "ATR / fee",
-   6.0693,
-   6.0693
+   5.4637,
+   5.4637
   ],
   [
    "vol_z_how",
    "Volume z (hour-of-week)",
-   -0.0357,
-   -0.0357
+   1.3308,
+   1.3308
   ],
   [
    "cal_sin",
    "Calendar sin",
-   0.4339,
-   0.4339
+   0.2225,
+   0.2225
   ],
   [
    "cal_cos",
    "Calendar cos",
-   -0.901,
-   -0.901
+   -0.9749,
+   -0.9749
   ],
   [
    "dvol_z",
    "DVOL z (gated)",
-   -0.2338,
-   -0.2338
+   -0.2924,
+   -0.2924
   ],
   [
    "dvol_chg_24h",
    "DVOL change 24h (gated)",
-   -2.82,
-   -2.82
+   -5.17,
+   -5.17
   ]
  ]
 }
