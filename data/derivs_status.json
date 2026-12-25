@@ -1,60 +1,60 @@
 {
- "updated_ts": 1798110222,
+ "updated_ts": 1798197010,
  "ok": true,
  "backfill": false,
  "series": {
   "deribit/funding_1h": {
-   "rows": 67080,
+   "rows": 67104,
    "min_ts": 1556618400,
-   "max_ts": 1798110000
+   "max_ts": 1798196400
   },
   "deribit/snapshot": {
-   "rows": 116,
+   "rows": 140,
    "min_ts": 1797696000,
-   "max_ts": 1798110000
+   "max_ts": 1798196400
   },
   "okx/eth_btc_1h": {
-   "rows": 70014,
+   "rows": 70038,
    "min_ts": 1546059600,
-   "max_ts": 1798106400
+   "max_ts": 1798192800
   },
   "okx/funding_rate_8h": {
-   "rows": 300,
+   "rows": 303,
    "min_ts": 1789488000,
-   "max_ts": 1798099200
+   "max_ts": 1798185600
   },
   "okx/index_candle_1h": {
-   "rows": 61147,
+   "rows": 61171,
    "min_ts": 1577980800,
-   "max_ts": 1798106400
+   "max_ts": 1798192800
   },
   "okx/long_short_ratio": {
-   "rows": 835,
+   "rows": 859,
    "min_ts": 1795107600,
-   "max_ts": 1798110000
+   "max_ts": 1798196400
   },
   "okx/mark_candle_1h": {
-   "rows": 61147,
+   "rows": 61171,
    "min_ts": 1577980800,
-   "max_ts": 1798106400
+   "max_ts": 1798192800
   },
   "okx/oi_ccy_hourly": {
-   "rows": 835,
+   "rows": 859,
    "min_ts": 1795107600,
-   "max_ts": 1798110000
+   "max_ts": 1798196400
   },
   "okx/oi_swap_hourly": {
-   "rows": 215,
+   "rows": 239,
    "min_ts": 1797339600,
-   "max_ts": 1798110000
+   "max_ts": 1798196400
   },
   "okx/snapshot": {
-   "rows": 116,
+   "rows": 140,
    "min_ts": 1797696000,
-   "max_ts": 1798110000
+   "max_ts": 1798196400
   },
   "okx/liq_events": {
-   "rows": 7604
+   "rows": 9421
   }
  },
  "last_detail": {
@@ -89,14 +89,14 @@
    },
    "okx_liquidations": {
     "seen": 100,
-    "new": 52,
+    "new": 59,
     "skipped": 0,
-    "oldest_seen_ms": 1798105251387
+    "oldest_seen_ms": 1798196550483
    },
    "okx_snapshot": {
     "n": 1,
-    "oi_btc": 33088.12030000019,
-    "next_funding": 3.67411040459e-05
+    "oi_btc": 34865.02770000019,
+    "next_funding": 2.48435956423e-05
    },
    "deribit_funding": {
     "n": 168,
@@ -104,7 +104,7 @@
    },
    "deribit_snapshot": {
     "n": 1,
-    "oi_usd": 694372080.0
+    "oi_usd": 710912840.0
    },
    "open_gaps_45d": {
     "okx/oi_swap_hourly": 0,
