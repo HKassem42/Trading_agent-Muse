@@ -152,3 +152,37 @@ def test_get_json_content_length_match_ok(monkeypatch):
         lambda req, timeout=None: _Resp(
             body, {"Content-Length": str(len(body))}))
     assert dc.get_json("https://example.invalid/x")["data"] == [1]
+
+
+# ---------- watchdog: recovery outcome label (2026-12-27) ----------
+# A wiped timer recovered + triggered run advanced, but one step errored
+# transiently with every series fresh. That printed FAILED and pinged
+# Kass, then the identical state printed DEGRADED on the next wake.
+# Recovery that lands in degraded is DEGRADED (silent inside its bound),
+# never FAILED; FAILED is only for a recovery that did not land.
+
+def test_recovery_landing_degraded_is_degraded_not_failed():
+    assert wd.recovery_outcome("degraded", advanced=True,
+                               timer_is_active=True) == "DEGRADED"
+
+
+def test_recovery_landing_ok_is_recovered():
+    assert wd.recovery_outcome("ok", advanced=True,
+                               timer_is_active=True) == "RECOVERED"
+
+
+def test_recovery_not_advanced_keeps_waiting():
+    assert wd.recovery_outcome("degraded", advanced=False,
+                               timer_is_active=True) is None
+    assert wd.recovery_outcome("ok", advanced=False,
+                               timer_is_active=True) is None
+
+
+def test_recovery_landing_failed_stays_failed():
+    assert wd.recovery_outcome("failed", advanced=True,
+                               timer_is_active=True) == "FAILED"
+
+
+def test_recovery_timer_still_down_stays_failed():
+    assert wd.recovery_outcome("degraded", advanced=True,
+                               timer_is_active=False) == "FAILED"

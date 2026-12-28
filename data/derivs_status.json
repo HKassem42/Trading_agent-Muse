@@ -1,60 +1,60 @@
 {
- "updated_ts": 1798369893,
+ "updated_ts": 1798456261,
  "ok": true,
  "backfill": false,
  "series": {
   "deribit/funding_1h": {
-   "rows": 67152,
+   "rows": 67175,
    "min_ts": 1556618400,
-   "max_ts": 1798369200
+   "max_ts": 1798452000
   },
   "deribit/snapshot": {
-   "rows": 188,
+   "rows": 212,
    "min_ts": 1797696000,
-   "max_ts": 1798369200
+   "max_ts": 1798455600
   },
   "okx/eth_btc_1h": {
-   "rows": 70086,
+   "rows": 70110,
    "min_ts": 1546059600,
-   "max_ts": 1798365600
+   "max_ts": 1798452000
   },
   "okx/funding_rate_8h": {
-   "rows": 309,
+   "rows": 312,
    "min_ts": 1789488000,
-   "max_ts": 1798358400
+   "max_ts": 1798444800
   },
   "okx/index_candle_1h": {
-   "rows": 61219,
+   "rows": 61243,
    "min_ts": 1577980800,
-   "max_ts": 1798365600
+   "max_ts": 1798452000
   },
   "okx/long_short_ratio": {
-   "rows": 907,
+   "rows": 931,
    "min_ts": 1795107600,
-   "max_ts": 1798369200
+   "max_ts": 1798455600
   },
   "okx/mark_candle_1h": {
-   "rows": 61219,
+   "rows": 61243,
    "min_ts": 1577980800,
-   "max_ts": 1798365600
+   "max_ts": 1798452000
   },
   "okx/oi_ccy_hourly": {
-   "rows": 907,
+   "rows": 931,
    "min_ts": 1795107600,
-   "max_ts": 1798369200
+   "max_ts": 1798455600
   },
   "okx/oi_swap_hourly": {
-   "rows": 287,
+   "rows": 311,
    "min_ts": 1797339600,
-   "max_ts": 1798369200
+   "max_ts": 1798455600
   },
   "okx/snapshot": {
-   "rows": 188,
+   "rows": 212,
    "min_ts": 1797696000,
-   "max_ts": 1798369200
+   "max_ts": 1798455600
   },
   "okx/liq_events": {
-   "rows": 11541
+   "rows": 12965
   }
  },
  "last_detail": {
@@ -89,22 +89,21 @@
    },
    "okx_liquidations": {
     "seen": 100,
-    "new": 7,
+    "new": 0,
     "skipped": 0,
-    "oldest_seen_ms": 1798359904387
+    "oldest_seen_ms": 1798447475628
    },
    "okx_snapshot": {
     "n": 1,
-    "oi_btc": 35428.27310000016,
-    "next_funding": -2.7943503873e-06
+    "oi_btc": 34947.02160000016,
+    "next_funding": -4.008239212e-06
    },
    "deribit_funding": {
-    "n": 168,
-    "skipped": 0
+    "error": "GET failed https://www.deribit.com/api/v2/public/get_funding_rate_history?instrument_name=BTC-PERPETUAL&start_timestamp=1797851381000&end_timestamp=1798456181000: Remote end closed connection without response"
    },
    "deribit_snapshot": {
     "n": 1,
-    "oi_usd": 654187850.0
+    "oi_usd": 658952990.0
    },
    "open_gaps_45d": {
     "okx/oi_swap_hourly": 0,
@@ -116,6 +115,8 @@
     "deribit/funding_1h": 0
    }
   },
-  "errors": []
+  "errors": [
+   "deribit_funding"
+  ]
  }
 }

@@ -11,7 +11,15 @@ Prints exactly one line:
                 so a throttled venue is not hammered every wake.
   RECOVERED ... timer/run was down or stale; watchdog restored it and a
                 fresh collector run verified fully healthy
-  FAILED ...    recovery attempted but still not healthy
+  DEGRADED ...  also printed when a recovery lands degraded (timer back,
+                run advanced, but a step errored / a series is stale):
+                collection is restored, so this is the silent-inside-
+                its-bound state, not a failure (2026-12-27: printing
+                FAILED here pinged Kass for a transient truncated pull
+                with every series fresh, then the next wake printed
+                DEGRADED for the identical state)
+  FAILED ...    recovery attempted and did not land: no run advanced,
+                the timer is still down, or the landed run failed
 
 Freshness is verified against the SQLite DB itself (read-only), not
 only the collector's status file -- self-report trust was the root
@@ -170,6 +178,22 @@ def assess(st, now=None, db=None):
     return "ok", f"last run {age / 60:.0f}m ago, all series fresh (db-verified)"
 
 
+def recovery_outcome(state, advanced, timer_is_active):
+    """Label for a recovery attempt, or None to keep waiting.
+
+    Only a landed run settles it: ok -> RECOVERED, degraded with the
+    timer back -> DEGRADED (collection restored; the degraded bound
+    governs escalation), failed or timer still down -> FAILED.
+    """
+    if not advanced:
+        return None
+    if state == "ok" and timer_is_active:
+        return "RECOVERED"
+    if state == "degraded" and timer_is_active:
+        return "DEGRADED"
+    return "FAILED"
+
+
 def healthy():
     age, st = status_info()
     if not timer_active():
@@ -254,14 +278,23 @@ def main() -> int:
     deadline = time.time() + VERIFY_SEC
     advanced = False
     while time.time() < deadline:
-        ok, why = healthy()
         _, now_st = status_info()
         advanced = bool(now_st) and float(now_st["updated_ts"]) > pre_ts
-        if ok and advanced:
+        state, why = assess(now_st, db=db_series())
+        outcome = recovery_outcome(state, advanced, timer_active())
+        if outcome == "RECOVERED":
             line = f"RECOVERED was: {reasons}; did: {'; '.join(actions)}; now: {why}"
             print(line)
             log(line)
             return 0
+        if outcome == "DEGRADED":
+            line = (f"DEGRADED was: {reasons}; did: {'; '.join(actions)}; "
+                    f"now: {why}")
+            print(line)
+            log(line)
+            return 0
+        if outcome == "FAILED":
+            break
         time.sleep(5)
 
     line = (f"FAILED was: {reasons}; did: {'; '.join(actions)}; "
