@@ -3,17 +3,18 @@
  "mode": "paper",
  "variant": "ungated-base-longonly",
  "anchor": "2026-12-19T18:00:00",
- "last_processed": "2026-12-29T18:00:00",
+ "last_processed": "2026-12-30T14:00:00",
  "equity": 99455.46,
  "cash": 99455.46,
  "btc": 0.0,
- "btc_price": 47907.09,
+ "btc_price": 49052.22,
  "position": null,
- "n_decisions": 41,
+ "n_decisions": 44,
  "n_candidates": 1,
  "n_fills": 2,
  "n_trades": 1,
  "blocked": {},
  "seat_hash": "ea9448046c81eb4ae4b72efdabc7d58dde0c82779a167f6e36e7fc22e07710a0",
- "g1_verdict": "FAILED"
+ "g1_verdict": "FAILED",
+ "bar_revisions": 1
 }
