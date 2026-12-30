@@ -240,13 +240,43 @@ class Book6Engine:
                 if any((a is None) != (b is None)
                        or (a is not None and abs(a - b) > 1e-9)
                        for a, b in zip(cur, vals)):
-                    raise BarConflict(
-                        f"conflicting bar at {_iso(t)}: stored {cur} "
-                        f"vs new {vals} — refusing silent overwrite")
-                continue                      # identical: idempotent
+                    # Exchanges revise closed candles (2026-12-29: Coinbase
+                    # restated the 18:00 close/volume after we stored it;
+                    # raising here froze Book #6 for ~20h, silently).
+                    # A small revision keeps the stored bar — the values
+                    # live decisions actually saw — and is recorded in
+                    # meta, never silently overwritten. Anything larger
+                    # than revision-scale still raises loudly.
+                    def _rel(a, b):
+                        return abs(a - b) / max(abs(a), 1e-9)
+                    small = all(
+                        a is not None and b is not None
+                        and _rel(a, b) <= (0.05 if i == 4 else 0.001)
+                        for i, (a, b) in enumerate(zip(cur, vals)))
+                    if not small:
+                        raise BarConflict(
+                            f"conflicting bar at {_iso(t)}: stored {cur} "
+                            f"vs new {vals} — refusing silent overwrite")
+                    self._record_bar_revision(_iso(t), cur, vals)
+                continue                      # identical/revised: keep stored
             self.con.execute(
                 "INSERT INTO bars VALUES(?,?,?,?,?,?,?,?)",
                 (_iso(t), *vals, is_gap, is_warmup))
+
+    def _record_bar_revision(self, ts, stored, revised):
+        """Audit trail for exchange candle revisions (bounded, deduped)."""
+        raw = self._meta_get("bar_revisions")
+        revs = json.loads(raw) if raw else []
+        entry = {"ts": ts, "stored": list(stored),
+                 "revised": list(revised)}
+        if entry not in revs:
+            revs.append(entry)
+            self._meta_set("bar_revisions",
+                           json.dumps(revs[-50:]))
+
+    def bar_revisions(self) -> list:
+        raw = self._meta_get("bar_revisions")
+        return json.loads(raw) if raw else []
 
     def step_many(self, bars: pd.DataFrame) -> dict:
         """Append closed 1h bars (any count) and replay. Idempotent."""
@@ -438,6 +468,7 @@ class Book6Engine:
             "blocked": res.blocked if res is not None else {},
             "seat_hash": self.seat["seat_hash"],
             "g1_verdict": self.seat["g1"]["verdict"],
+            "bar_revisions": len(self.bar_revisions()),
         }
         self._write_state(summary)
         return summary

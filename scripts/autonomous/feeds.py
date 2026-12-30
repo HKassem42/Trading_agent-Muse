@@ -233,6 +233,24 @@ def build_heartbeat(
             )
         books[book] = entry
 
+    # Book #6 (additive): own state mirror, different field names. It was
+    # absent from the heartbeat, so its 2026-12-29 freeze (~20h) was
+    # invisible here. Surface it like the other books.
+    b6_path = root / "data" / "book6_state.json"
+    if b6_path.exists():
+        b6 = json.loads(b6_path.read_text())
+        books["book6"] = {
+            "processed": processed.get("book6"),
+            "last_candle": b6.get("last_processed"),
+            "stance": None,
+            "p_up": None,
+            "equity_ts": b6.get("last_processed"),
+            "equity": b6.get("equity"),
+            "cash": b6.get("cash"),
+            "btc": b6.get("btc"),
+            "bar_revisions": b6.get("bar_revisions"),
+        }
+
     training: dict = {}
     training_db = root / "data" / "training.db"
     if training_db.exists():

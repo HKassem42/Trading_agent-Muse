@@ -100,6 +100,24 @@ def test_step_is_idempotent_and_conflict_is_loud(tmp_path):
         e.step_many(bad.iloc[:1])
 
 
+def test_small_exchange_revision_keeps_stored_bar_and_records(tmp_path):
+    # 2026-12-29: Coinbase restated a closed candle (close -0.001%,
+    # volume +0.9%) after Book #6 stored it; raising froze the book ~20h.
+    e, bars, anchor = seeded(tmp_path)
+    live = bars[bars.index >= anchor]
+    first = e.step_many(live)
+    revised = live.copy()
+    revised.iloc[0, revised.columns.get_loc("close")] *= 0.99999
+    revised.iloc[0, revised.columns.get_loc("volume")] *= 1.009
+    out = e.step_many(revised)          # must not raise
+    assert out["equity"] == first["equity"]   # stored bar kept
+    assert out["bar_revisions"] == 1
+    revs = e.bar_revisions()
+    assert len(revs) == 1 and revs[0]["stored"] != revs[0]["revised"]
+    e.step_many(revised)                # deduped, not re-recorded
+    assert len(e.bar_revisions()) == 1
+
+
 def test_seat_hash_tamper_fails_loudly(tmp_path):
     e, bars, anchor = seeded(tmp_path)
     seat = json.loads((tmp_path / "seat.json").read_text())
