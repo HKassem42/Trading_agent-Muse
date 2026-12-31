@@ -1,1 +1,1 @@
-{"last_ts": "2026-12-30T23:00:00", "cash": 100492.37069000956, "btc": 0.0, "entry_price": null, "last_entry_price": null, "entry_atr_pct": null, "high_water": null, "low_water": null, "stop_anchor": null, "last_stance": "sell", "last_p_up": 0.5164}
+{"last_ts": "2026-12-31T00:00:00", "cash": 125577.7787235032, "btc": -0.4927768178715994, "entry_price": 50982.7, "last_entry_price": 50982.7, "entry_atr_pct": 0.01001888343065365, "high_water": null, "low_water": 50982.7, "stop_anchor": 52257.267499999994, "last_stance": "short", "last_p_up": 0.503}
