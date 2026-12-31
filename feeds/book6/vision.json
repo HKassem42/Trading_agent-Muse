@@ -166,14 +166,14 @@
   [
    "dvol_z",
    "DVOL z (gated)",
-   -0.963,
-   -0.963
+   null,
+   null
   ],
   [
    "dvol_chg_24h",
    "DVOL change 24h (gated)",
-   -1.2,
-   -1.2
+   null,
+   null
   ]
  ]
 }
