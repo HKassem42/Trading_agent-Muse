@@ -1,60 +1,60 @@
 {
- "updated_ts": 1798628771,
+ "updated_ts": 1798715459,
  "ok": true,
  "backfill": false,
  "series": {
   "deribit/funding_1h": {
-   "rows": 67224,
+   "rows": 67248,
    "min_ts": 1556618400,
-   "max_ts": 1798628400
+   "max_ts": 1798714800
   },
   "deribit/snapshot": {
-   "rows": 260,
+   "rows": 284,
    "min_ts": 1797696000,
-   "max_ts": 1798628400
+   "max_ts": 1798714800
   },
   "okx/eth_btc_1h": {
-   "rows": 70158,
+   "rows": 70182,
    "min_ts": 1546059600,
-   "max_ts": 1798624800
+   "max_ts": 1798711200
   },
   "okx/funding_rate_8h": {
-   "rows": 318,
+   "rows": 321,
    "min_ts": 1789488000,
-   "max_ts": 1798617600
+   "max_ts": 1798704000
   },
   "okx/index_candle_1h": {
-   "rows": 61291,
+   "rows": 61315,
    "min_ts": 1577980800,
-   "max_ts": 1798624800
+   "max_ts": 1798711200
   },
   "okx/long_short_ratio": {
-   "rows": 979,
+   "rows": 1003,
    "min_ts": 1795107600,
-   "max_ts": 1798628400
+   "max_ts": 1798714800
   },
   "okx/mark_candle_1h": {
-   "rows": 61291,
+   "rows": 61315,
    "min_ts": 1577980800,
-   "max_ts": 1798624800
+   "max_ts": 1798711200
   },
   "okx/oi_ccy_hourly": {
-   "rows": 978,
+   "rows": 1002,
    "min_ts": 1795107600,
-   "max_ts": 1798624800
+   "max_ts": 1798711200
   },
   "okx/oi_swap_hourly": {
-   "rows": 359,
+   "rows": 383,
    "min_ts": 1797339600,
-   "max_ts": 1798628400
+   "max_ts": 1798714800
   },
   "okx/snapshot": {
-   "rows": 260,
+   "rows": 284,
    "min_ts": 1797696000,
-   "max_ts": 1798628400
+   "max_ts": 1798714800
   },
   "okx/liq_events": {
-   "rows": 15826
+   "rows": 17595
   }
  },
  "last_detail": {
@@ -68,8 +68,7 @@
     "skipped": 0
    },
    "okx_oi_ccy": {
-    "n": 167,
-    "skipped": 0
+    "error": "GET failed https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1H&begin=1798110578000: IncompleteRead(3716 bytes read)"
    },
    "okx_ls": {
     "n": 168,
@@ -89,14 +88,14 @@
    },
    "okx_liquidations": {
     "seen": 100,
-    "new": 4,
+    "new": 25,
     "skipped": 0,
-    "oldest_seen_ms": 1798621296536
+    "oldest_seen_ms": 1798708875575
    },
    "okx_snapshot": {
     "n": 1,
-    "oi_btc": 33497.740600000136,
-    "next_funding": 1.64804640943e-05
+    "oi_btc": 35587.47790000015,
+    "next_funding": 4.69495610343e-05
    },
    "deribit_funding": {
     "n": 168,
@@ -104,7 +103,7 @@
    },
    "deribit_snapshot": {
     "n": 1,
-    "oi_usd": 620033110.0
+    "oi_usd": 573106790.0
    },
    "open_gaps_45d": {
     "okx/oi_swap_hourly": 0,
@@ -116,6 +115,8 @@
     "deribit/funding_1h": 0
    }
   },
-  "errors": []
+  "errors": [
+   "okx_oi_ccy"
+  ]
  }
 }
